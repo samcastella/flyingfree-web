@@ -314,16 +314,15 @@ ${st.items.length < st.total ? `<div style="display:flex;justify-content:center"
 }
 for (const [id, v] of [["#afrom", qs.get("desde")], ["#ato", qs.get("hasta")]]) if (/^\d{4}-\d{2}-\d{2}$/.test(v || "") && v >= today) { $(id).value = v; st[id === "#afrom" ? "from" : "to"] = v; }
 if (qs.get("q")) { inp.value = qs.get("q"); if (+qs.get("d")) st.dest = { id: +qs.get("d"), name: qs.get("q") }; run(); }
-// ---------- En el móvil: un solo campo «Fechas» que abre un calendario con scroll (como en Hoteles) ----------
+// ---------- Un solo campo «Fechas» que abre un calendario con scroll (como en Hoteles), en móvil y ordenador ----------
 (() => {
-  if (!matchMedia("(max-width: 760px)").matches) return;
   const fi = $("#afrom"), ti = $("#ato"); if (!fi || !ti) return;
   const lang = (window.FFI18N?.lang) || "es", loc = { es: "es-ES", en: "en-GB", fr: "fr-FR", de: "de-DE", pt: "pt-PT" }[lang] || "es-ES";
   const W = { es: ["Fechas", "Cualquier día", "Elige las fechas", "Toca el primer día y luego el último", "Borrar", "Listo"], en: ["Dates", "Any day", "Choose dates", "Tap the first day, then the last", "Clear", "Done"], fr: ["Dates", "N'importe quel jour", "Choisissez les dates", "Touchez le premier jour puis le dernier", "Effacer", "OK"], de: ["Daten", "Beliebiger Tag", "Daten wählen", "Ersten und dann letzten Tag antippen", "Löschen", "Fertig"], pt: ["Datas", "Qualquer dia", "Escolha as datas", "Toque no primeiro dia e depois no último", "Limpar", "Pronto"] }[lang] || [];
   const day = (x) => new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
   const css = document.createElement("style");
-  css.textContent = `input,select,textarea{font-size:16px!important}.adates{cursor:pointer;text-align:left;font:inherit;background:#fff}.adates b{display:block;font-size:16px;font-weight:700;color:var(--ink);min-height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#acDlg{border:0;padding:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;background:#fff;color:var(--ink);display:none;flex-direction:column;font-family:inherit}#acDlg[open]{display:flex}#acDlg::backdrop{background:rgb(11 20 64 / .45)}
+  css.textContent = `@media(max-width:760px){input,select,textarea{font-size:16px!important}#acDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}}.adates{cursor:pointer;text-align:left;font:inherit;background:#fff}.adates b{display:block;font-size:16px;font-weight:700;color:var(--ink);min-height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acDlg{border:0;padding:0;width:min(480px,96vw);max-width:96vw;height:min(800px,90vh);max-height:90vh;border-radius:26px;box-shadow:0 30px 80px rgb(11 20 64 / .3);background:#fff;color:var(--ink);display:none;flex-direction:column;font-family:inherit}#acDlg[open]{display:flex}#acDlg::backdrop{background:rgb(11 20 64 / .45)}
 #acDlg .h{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 8px}#acDlg .h div{flex:1}#acDlg .h b{display:block;font-size:22px}#acDlg .h span{font-size:13px;color:var(--muted)}
 #acDlg .x{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink)}
 #acDlg .sum{margin:0 20px 8px;padding:10px 14px;border-radius:16px;background:#F1EFFF;font-weight:700;font-size:15px}

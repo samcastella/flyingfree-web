@@ -3,12 +3,13 @@
 // - Los filtros son siempre la misma ventana (la de «Una ciudad»), con pestañas «Los del viaje» y una por ciudad,
 //   y «Actualizar filtros» abajo para aplicar todo de una vez. Se filtra en el navegador sobre la lista de cada ciudad.
 // - En el móvil, las fechas de cada parada se eligen en un calendario con scroll (sin fechas flexibles).
-(function () {
-if (window.FFVarias) return; window.FFVarias = true;
+(function boot(tries) {
+if (window.FFVarias) return;
 const H = window.FFHotels;
-if (!H || !document.getElementById("stops")) return;
 const g = (f) => { try { return f(); } catch { return undefined; } };
-if (g(() => typeof stops) !== "object" || g(() => typeof renderStops) !== "function") return;
+// Este archivo se carga aparte y a veces llega antes que la página de hoteles: se espera a que esté lista (si no, salía el formato antiguo)
+if (!H || !document.getElementById("stops") || g(() => typeof stops) !== "object" || g(() => typeof renderStops) !== "function" || g(() => typeof searchMulti) !== "function") { if ((tries || 0) < 150) setTimeout(() => boot((tries || 0) + 1), 100); return; }
+window.FFVarias = true;
 const $ = (s) => document.querySelector(s), esc = H.esc, eur = H.eur;
 const col = ["en", "fr", "de", "pt"].indexOf(H.I?.lang || (window.FFI18N || {}).lang);
 const X = {
@@ -254,12 +255,12 @@ function body(s, i) {
   const v = visible(s), h = chosen(s);
   const stale = s.stale ? `<div class="stale">↻ ${esc(g(() => T("Has cambiado algo: estos precios son de antes. Pulsa «Actualizar presupuesto».")))}</div>` : "";
   if (!v.length || !h) return stale + `<div class="empty" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><b>${esc(L("Ningún hotel de {c} cumple estos filtros.", { c: cityN(s) }))}</b>${s.ff ? `<button type="button" class="ghost" data-ffclr="${i}" style="border-color:var(--ink)">${esc(L("Quitar filtros de {c}", { c: cityN(s) }))}</button>` : `<button type="button" class="ghost" data-pf="${i}" style="border-color:var(--ink)">${esc(L("Personalizar filtros"))}</button>`}</div>`;
-  if (stops.length === 1) {
-    const lim = s.lim || 12;
-    return stale + `<div class="vl-n">${esc(L("{a} de {b} hoteles", { a: v.length, b: s.list.length }))}</div><div class="vl">${v.slice(0, lim).map((x) => { const on = x.id === s.selId; return `<div class="vl-o${on ? " sel" : ""}"><button type="button" class="ph" data-dh="${esc(x.id)}" aria-label="${esc(L("Ver detalles"))}" ${x.photo ? `style="background-image:url('${esc(x.photo)}')"` : ""}></button>
-<div class="tx"><button type="button" class="nm" data-dh="${esc(x.id)}">${esc(x.name)}</button><span class="mt">${esc(metaH(x))}</span><button type="button" class="dl" data-dh="${esc(x.id)}">${esc(L("Ver detalles"))} →</button></div>
-<div class="pr"><b>${esc(eur(x.total))}</b><button type="button" data-pick1="${esc(x.id)}" ${on ? "disabled" : ""}>${on ? "✓ " + esc(L("Elegido")) : esc(L("Elegir"))}</button></div></div>`; }).join("")}</div>
-${v.length > lim ? `<button type="button" class="ghost vl-more" data-more1>${esc(L("Ver más hoteles"))} (${v.length - lim})</button>` : ""}`;
+  {
+    const lim = s.lim || (stops.length === 1 ? 12 : 5);
+    return stale + `<div class="vl-n">${esc(L("{a} de {b} hoteles", { a: v.length, b: s.list.length }))}</div><div class="vl">${v.slice(0, lim).map((x) => { const on = x.id === s.selId; return `<div class="vl-o${on ? " sel" : ""}"><button type="button" class="ph" data-dh="${i}|${esc(x.id)}" aria-label="${esc(L("Ver detalles"))}" ${x.photo ? `style="background-image:url('${esc(x.photo)}')"` : ""}></button>
+<div class="tx"><button type="button" class="nm" data-dh="${i}|${esc(x.id)}">${esc(x.name)}</button><span class="mt">${esc(metaH(x))}</span><button type="button" class="dl" data-dh="${i}|${esc(x.id)}">${esc(L("Ver detalles"))} →</button></div>
+<div class="pr"><b>${esc(eur(x.total))}</b><button type="button" data-pick1="${i}|${esc(x.id)}" ${on ? "disabled" : ""}>${on ? "✓ " + esc(L("Elegido")) : esc(L("Elegir"))}</button></div></div>`; }).join("")}</div>
+${v.length > lim ? `<button type="button" class="ghost vl-more" data-more1="${i}">${esc(L("Ver más hoteles"))} (${v.length - lim})</button>` : ""}`;
   }
   return stale + `<div class="vs-h"><button type="button" class="ph" data-det="${i}" aria-label="${esc(L("Ver detalles"))}" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></button>
 <div class="tx"><span class="ok">${esc(okLabel(s))}</span><button type="button" class="nm" data-det="${i}">${esc(h.name)}</button><span class="mt">${esc(metaH(h))}</span></div>
@@ -298,11 +299,12 @@ function newRender() {
   S.querySelectorAll("[data-chg]").forEach((el) => el.onclick = () => openChange(+el.dataset.chg));
   S.querySelectorAll("[data-det]").forEach((el) => el.onclick = () => { const i = +el.dataset.det, s = stops[i], h = chosen(s), [a, b] = stopDates()[i]; if (h) g(() => openHotel(h, { ci: a, co: b, ad, chosen: true, choose: () => {} })); });
   S.querySelectorAll("[data-upd]").forEach((el) => el.onclick = async () => { budgetSaved = false; await searchStop(+el.dataset.upd); window.renderStops(); });
-  if (stops.length === 1) {
-    const s0 = stops[0], [a0, b0] = dates[0], pick = (id) => { s0.selId = id; s0.manual = true; budgetSaved = false; window.renderStops(); };
-    S.querySelectorAll("[data-pick1]").forEach((el) => el.onclick = () => pick(el.dataset.pick1));
-    S.querySelectorAll("[data-dh]").forEach((el) => el.onclick = () => { const h = s0.list?.find((x) => x.id === el.dataset.dh); if (h) g(() => openHotel(h, { ci: a0, co: b0, ad, chosen: h.id === s0.selId, choose: () => pick(h.id) })); });
-    S.querySelector("[data-more1]")?.addEventListener("click", () => { s0.lim = (s0.lim || 12) + 12; window.renderStops(); });
+  {
+    const at = (v) => { const k = v.indexOf("|"); return [+v.slice(0, k), v.slice(k + 1)]; };
+    const pick = (i, id) => { const st = stops[i]; st.selId = id; st.manual = true; budgetSaved = false; window.renderStops(); };
+    S.querySelectorAll("[data-pick1]").forEach((el) => el.onclick = () => pick(...at(el.dataset.pick1)));
+    S.querySelectorAll("[data-dh]").forEach((el) => el.onclick = () => { const [i, id] = at(el.dataset.dh), st = stops[i], h = st.list?.find((x) => x.id === id), [a0, b0] = dates[i]; if (h) g(() => openHotel(h, { ci: a0, co: b0, ad, chosen: h.id === st.selId, choose: () => pick(i, h.id) })); });
+    S.querySelectorAll("[data-more1]").forEach((el) => el.onclick = () => { const st = stops[+el.dataset.more1]; st.lim = (st.lim || (stops.length === 1 ? 12 : 5)) + 10; window.renderStops(); });
   }
   // Barra del vuelo: «Ver presupuesto» lleva al presupuesto completo (con el detalle y «Reservar»)
   const fb = document.getElementById("flightBar");
@@ -400,10 +402,6 @@ ${v.length > lim ? `<button type="button" class="ghost" data-more style="align-s
 // ---------- Fechas de una parada: calendario con scroll en el móvil; en el ordenador, el selector de siempre ----------
 function openDates(i) {
   const s = stops[i], [a0, b0] = stopDates()[i];
-  if (!mob()) {
-    const t1 = H.addDays(g(() => today) || new Date().toISOString().slice(0, 10), 1);
-    if (window.FFCal) { window.FFCal.open({ mode: "range", start: a0, end: b0, min: t1, onDone: (x, y) => { s.ci = x; s.co = y; s.nights = H.nightsBetween(x, y); g(() => markDirty()); window.renderStops(); } }); return; }
-  }
   const d = dlg("vdDlg"), first = i === 0, prev = first ? "" : cityN(stops[i - 1]);
   const minD = H.addDays(g(() => today) || new Date().toISOString().slice(0, 10), 1);
   let start = a0, n = Math.max(1, H.nightsBetween(a0, b0));
@@ -420,7 +418,7 @@ function openDates(i) {
   let cells = "<div class=\"d\"></div>".repeat(off);
   for (let k = 1; k <= dn; k++) { const x = day(y, mo, k), dis = x < minD || (!first && x <= start); const cls = [x === start ? "s" : "", x === end ? "e" : "", x > start && x < end ? "in" : ""].filter(Boolean).join(" ");
     cells += `<div class="d ${cls}"><button type="button" data-day="${x}" ${dis && x !== start ? "disabled" : ""}>${k}</button></div>`; }
-  return `<div class="mo"><b>${esc(new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(m))}</b><div class="gr">${cells}</div></div>`; }).join("")}</div>
+  return `<div class="mo"><b>${esc(((t) => t.charAt(0).toUpperCase() + t.slice(1))(new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(m)))}</b><div class="gr">${cells}</div></div>`; }).join("")}</div>
 <div class="ft"><div><span>${esc(L("Sales el"))}</span><br><b>${esc(fmtL(end))}</b></div><button type="button" data-ok>${esc(L("Listo"))}</button></div>`;
     if (keep != null) d.querySelector(".cal").scrollTop = keep;
     d.querySelector("[data-close]").onclick = () => d.close();
@@ -564,4 +562,4 @@ window.renderStops = newRender;
 const sync = () => { tripBtn(); };
 for (const id of ["tOne", "tMulti"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(() => { neutral(); sync(); }, 0));
 if (g(() => mode) === "multi") newRender(); else sync();
-})();
+})(0);
