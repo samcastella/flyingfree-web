@@ -80,7 +80,7 @@ const X = {
   "Sales el": ["You leave on", "Départ le", "Abreise am", "Sai a"], "Listo": ["Done", "OK", "Fertig", "Pronto"],
   "Una noche menos": ["One night fewer", "Une nuit de moins", "Eine Nacht weniger", "Uma noite a menos"], "Una noche más": ["One more night", "Une nuit de plus", "Eine Nacht mehr", "Mais uma noite"],
 };
-const L = (s, v) => String(col >= 0 && X[s] ? X[s][col] : (X[s] ? s : (g(() => T(s, v)) ?? s))).replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? "");
+const L = (s, v) => String(col >= 0 && (X[s] || window.FFTGL?.[s]) ? (X[s] || window.FFTGL[s])[col] : (X[s] ? s : (g(() => T(s, v)) ?? s))).replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? "");
 const mob = () => matchMedia("(max-width: 760px)").matches;
 const cityN = (s) => H.cityByCode(s?.code)?.n ?? "";
 
@@ -91,7 +91,7 @@ const KM = [1, 3, 5], ST = [5, 4, 3, 2];
 const AM = [["pets", "Admite mascotas"], ["pool", "Piscina"], ["parking", "Parking"], ["wifi", "Wifi"], ["ac", "Aire acondicionado"], ["gym", "Gimnasio"], ["spa", "Spa o sauna"], ["restaurant", "Restaurante"], ["beach", "Cerca de la playa"], ["family", "Habitaciones familiares"], ["shuttle", "Traslado al aeropuerto"]];
 const BF = /breakfast|desayuno|half board|full board|all.?inclusive|media pensi|pensi[oó]n completa|todo inclu|bed and breakfast|petit|frühstück/i;
 const norm = (x) => String(x || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const blank = () => ({ q: "", price: [], stars: [], score: 0, km: 0, bf: false, free: false, amen: [] });
+const blank = () => ({ q: "", price: [], stars: [], score: 0, km: 0, bf: false, free: false, amen: [], types: [] });
 const clone = (f) => JSON.parse(JSON.stringify(f));
 const P = {
   q: (h, f) => !f.q || norm(h.name).includes(norm(f.q)),
@@ -102,9 +102,10 @@ const P = {
   bf: (h, f) => !f.bf || BF.test(h.board || ""),
   free: (h, f) => !f.free || h.refundable === true,
   amen: (h, f) => !f.amen.length || f.amen.every((a) => (h.amen || []).includes(a)),
+  types: (h, f) => !(f.types || []).length || f.types.includes(window.FFTG ? window.FFTG(h.hotelType) : "hotels"),
 };
 const pass = (h, f, skip) => Object.keys(P).every((k) => k === skip || P[k](h, f));
-const nF = (f) => (f.q ? 1 : 0) + f.price.length + f.stars.length + (f.score ? 1 : 0) + (f.km ? 1 : 0) + (f.bf ? 1 : 0) + (f.free ? 1 : 0) + f.amen.length;
+const nF = (f) => (f.q ? 1 : 0) + f.price.length + f.stars.length + (f.score ? 1 : 0) + (f.km ? 1 : 0) + (f.bf ? 1 : 0) + (f.free ? 1 : 0) + f.amen.length + (f.types || []).length;
 let TF = blank();
 const eff = (s) => s.ff || TF;
 const SORT = { price: (a, b) => a.total - b.total, score: (a, b) => (b.score || 0) - (a.score || 0) || a.total - b.total, km: (a, b) => (a.km ?? 99) - (b.km ?? 99) || a.total - b.total };
@@ -264,10 +265,9 @@ function body(s, i) {
   const stale = s.stale ? `<div class="stale">↻ ${esc(g(() => T("Has cambiado algo: estos precios son de antes. Pulsa «Actualizar presupuesto».")))}</div>` : "";
   if (!v.length || !h) return stale + `<div class="empty" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><b>${esc(L("Ningún hotel de {c} cumple estos filtros.", { c: cityN(s) }))}</b>${s.ff ? `<button type="button" class="ghost" data-ffclr="${i}" style="border-color:var(--ink)">${esc(L("Quitar filtros de {c}", { c: cityN(s) }))}</button>` : `<button type="button" class="ghost" data-pf="${i}" style="border-color:var(--ink)">${esc(L("Personalizar filtros"))}</button>`}</div>`;
   {
-    const lim = s.lim || (stops.length === 1 ? 12 : 5);
-    return stale + `<div class="vl-n">${esc(L("{a} de {b} hoteles", { a: v.length, b: s.list.length }))}</div><div class="vl">${v.slice(0, lim).map((x) => { const on = x.id === s.selId; return `<div class="vl-o${on ? " sel" : ""}"><button type="button" class="ph" data-dh="${i}|${esc(x.id)}" aria-label="${esc(L("Ver detalles"))}" ${x.photo ? `style="background-image:url('${esc(x.photo)}')"` : ""}></button>
-<div class="tx"><button type="button" class="nm" data-dh="${i}|${esc(x.id)}">${esc(x.name)}</button><span class="mt">${esc(metaH(x))}</span><button type="button" class="dl" data-dh="${i}|${esc(x.id)}">${esc(L("Ver detalles"))} →</button></div>
-<div class="pr"><b>${esc(eur(x.total))}</b><button type="button" data-pick1="${i}|${esc(x.id)}" ${on ? "disabled" : ""}>${on ? "✓ " + esc(L("Elegido")) : esc(L("Elegir"))}</button></div></div>`; }).join("")}</div>
+    const lim = s.lim || (stops.length === 1 ? 12 : 6), shown = v.slice(0, lim), tags = new Map(g(() => H.highlights(v)) || []);
+    s._shown = shown;
+    return stale + `<div class="vl-n">${esc(L("{a} de {b} hoteles", { a: v.length, b: s.list.length }))}</div><div class="hgrid vgrid" data-grid="${i}">${shown.map((x, k) => { const on = x.id === s.selId; return H.cardHTML(x, k, tags.get(x) || "", { sel: on, btn: on ? "✓ " + esc(L("Elegido")) : esc(L("Elegir")), attr: `data-pick1="${i}|${esc(x.id)}" ${on ? "disabled" : ""}` }); }).join("")}</div>
 ${v.length > lim ? `<button type="button" class="ghost vl-more" data-more1="${i}">${esc(L("Ver más hoteles"))} (${v.length - lim})</button>` : ""}`;
   }
   return stale + `<div class="vs-h"><button type="button" class="ph" data-det="${i}" aria-label="${esc(L("Ver detalles"))}" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></button>
@@ -311,8 +311,8 @@ function newRender() {
     const at = (v) => { const k = v.indexOf("|"); return [+v.slice(0, k), v.slice(k + 1)]; };
     const pick = (i, id) => { const st = stops[i]; st.selId = id; st.manual = true; budgetSaved = false; window.renderStops(); };
     S.querySelectorAll("[data-pick1]").forEach((el) => el.onclick = () => pick(...at(el.dataset.pick1)));
-    S.querySelectorAll("[data-dh]").forEach((el) => el.onclick = () => { const [i, id] = at(el.dataset.dh), st = stops[i], h = st.list?.find((x) => x.id === id), [a0, b0] = dates[i]; if (h) g(() => openHotel(h, { ci: a0, co: b0, ad, chosen: h.id === st.selId, choose: () => pick(i, h.id) })); });
-    S.querySelectorAll("[data-more1]").forEach((el) => el.onclick = () => { const st = stops[+el.dataset.more1]; st.lim = (st.lim || (stops.length === 1 ? 12 : 5)) + 10; window.renderStops(); });
+    S.querySelectorAll("[data-grid]").forEach((gr) => { const i = +gr.dataset.grid, st = stops[i], [a0, b0] = dates[i]; g(() => deco(gr, st._shown || [], (h) => ({ ci: a0, co: b0, ad, chosen: h.id === st.selId, choose: () => pick(i, h.id) }))); });
+    S.querySelectorAll("[data-more1]").forEach((el) => el.onclick = () => { const st = stops[+el.dataset.more1]; st.lim = (st.lim || (stops.length === 1 ? 12 : 6)) + (stops.length === 1 ? 12 : 6); window.renderStops(); });
   }
   // Barra del vuelo: «Ver presupuesto» lleva al presupuesto completo (con el detalle y «Reservar»)
   const fb = document.getElementById("flightBar");
@@ -358,6 +358,7 @@ function drawFilters() {
 <p class="hint">${esc(hint)}</p>
 <div class="body">
 <div class="fg"><b>${esc(L("Nombre del hotel"))}</b><input class="fq" data-q value="${esc(cur.q)}" placeholder="${esc(L("Buscar por nombre"))}"></div>
+${(() => { const ty = (window.FFTGK || []).map(([k, l]) => [k, l, cnt("types", (h) => window.FFTG(h.hotelType) === k)]).filter(([k, , n]) => n || (cur.types || []).includes(k)); return ty.length > 1 || (cur.types || []).length ? `<div class="fg"><b>${esc(L("Tipo de alojamiento"))}</b>${ty.map(([k, l, n]) => ck("types", k, (cur.types || []).includes(k), L(l), n)).join("")}</div>` : ""; })()}
 <div class="fg"><b>${esc(L("Tu presupuesto (por noche)"))}</b>${PR.map(([a, b], i) => ck("price", i, cur.price.includes(i), a === 0 ? L("Menos de {b}", { b: eur(b) }) : b === Infinity ? L("Más de {a}", { a: eur(a) }) : `${eur(a)} – ${eur(b)}`, cnt("price", (h) => h.pricePerNight >= a && h.pricePerNight < b))).join("")}</div>
 <div class="fg"><b>${esc(L("Estrellas"))}</b>${ST.map((n) => ck("stars", n, cur.stars.includes(n), L("{n} estrellas", { n }), cnt("stars", (h) => Math.round(h.stars || 0) === n))).join("")}</div>
 <div class="fg"><b>${esc(L("Nota de los huéspedes"))}</b>${SC.map(([n, l]) => ck("score", n, cur.score === n, L(l), cnt("score", (h) => (h.score || 0) >= n))).join("")}</div>
@@ -377,6 +378,7 @@ function drawFilters() {
     const f = edit(), k = el.dataset.k, v = el.dataset.v;
     if (k === "price" || k === "stars") { const x = +v, a = f[k]; f[k] = el.checked ? [...a, x] : a.filter((y) => y !== x); }
     else if (k === "amen") f.amen = el.checked ? [...f.amen, v] : f.amen.filter((y) => y !== v);
+    else if (k === "types") f.types = el.checked ? [...(f.types || []), v] : (f.types || []).filter((y) => y !== v);
     else if (k === "score" || k === "km") f[k] = el.checked ? +v : 0;
     else f[k] = el.checked;
     drawFilters();
@@ -509,7 +511,7 @@ html.vfopen body{padding-left:400px;transition:padding .2s}html.vfopen{overflow:
 .vl-o .mt{font-size:12.5px;color:var(--muted)}.vl-o .dl{align-self:flex-start;border:0;background:none;padding:2px 0;color:#6b4fd8;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .vl-o .pr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}.vl-o .pr b{font-size:17px}
 .vl-o .pr button{border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 16px;cursor:pointer}.vl-o .pr button[disabled]{background:#16805A;cursor:default}
-.vl-more{align-self:center}
+.vl-more{align-self:center}.vgrid .hbook[disabled]{background:#16805A;border-color:#16805A;color:#fff;cursor:default}.vgrid .hbook:not([disabled]){background:#0B1440;color:#fff}.vgrid .hcard.sel{outline:2px solid #D45BF0;outline-offset:-2px}
 #flightBar .vpres{border:0!important;background:#fff!important;color:#0B1440!important;font-weight:800!important;border-radius:999px;padding:10px 18px!important}
 #hFl{display:none!important}
 .hres .hfbtn,.hres .hmapbtn{line-height:0!important}.hres .hfbtn svg,.hres .hmapbtn svg{display:block;margin:0!important}.hres .hfbtn .t{display:none}
@@ -647,6 +649,23 @@ window.addEventListener("ff-flight", () => setTimeout(ofPaint, 0));
 neutral();
 window.renderStops = newRender;
 const sync = () => { tripBtn(); };
-for (const id of ["tOne", "tMulti"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(() => { neutral(); sync(); }, 0));
+// Al cambiar entre «Una ciudad» y «Varias ciudades» se conservan la ciudad y las fechas
+const carry = (to) => {
+  const inp = $("#in"), out = $("#out"), ms = $("#mStart"), city = $("#city");
+  if (to === "multi") {
+    const c = H.cityByName(city?.value || "");
+    if (inp?.value && ms) { ms.value = inp.value; ms.dispatchEvent(new Event("change")); }
+    if (c && stops.length && !stops.some((x) => x.code)) { stops[0].code = c.c; stops[0].list = null; stops[0].selId = null; }
+    if (stops[0] && inp?.value && out?.value && (!stops[0].code || stops[0].code === c?.c)) { stops[0].nights = Math.max(1, H.nightsBetween(inp.value, out.value)); stops[0].ci = null; stops[0].co = null; }
+  } else if (stops[0]?.code && city) {
+    const d0 = g(() => stopDates()[0]);
+    city.value = cityN(stops[0]); city.dispatchEvent(new Event("change"));
+    if (d0 && inp && out) { inp.value = d0[0]; out.value = d0[1]; inp.dispatchEvent(new Event("change")); out.dispatchEvent(new Event("change")); }
+  }
+  g(() => window.FFCal.paint());
+};
+document.getElementById("tMulti")?.addEventListener("click", () => carry("multi"), true);
+document.getElementById("tOne")?.addEventListener("click", () => carry("one"), true);
+for (const id of ["tOne", "tMulti"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(() => { neutral(); sync(); if (g(() => mode) === "multi") window.renderStops(); }, 0));
 if (g(() => mode) === "multi") newRender(); else sync();
 })(0);

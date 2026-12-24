@@ -87,11 +87,17 @@ const DEMO_NAMES = ["Hotel cerca de la estación", "Hotel boutique en el centro 
 function demoHotels(p) {
 const n = nightsBetween(p.checkin, p.checkout); let seed = [...(p.city + p.checkin)].reduce((a, ch) => a + ch.charCodeAt(0), 0);
 const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-const hotels = Array.from({ length: 30 }, (_, i) => { const pn = Math.round(55 + rnd() * 90); return { id: "demo" + i, name: DEMO_NAMES[i % DEMO_NAMES.length] + (i >= DEMO_NAMES.length ? " " + (Math.floor(i / DEMO_NAMES.length) + 1) : ""), pricePerNight: pn, total: pn * n, score: Math.round((6.8 + rnd() * 2.6) * 10) / 10, stars: 2 + (i % 3), km: Math.round((0.2 + rnd() * 4) * 10) / 10, photo: null, board: i % 4 === 1 ? "Desayuno incluido" : null }; });
+const hotels = Array.from({ length: 30 }, (_, i) => { const pn = Math.round(55 + rnd() * 90); return { id: "demo" + i, name: DEMO_NAMES[i % DEMO_NAMES.length] + (i >= DEMO_NAMES.length ? " " + (Math.floor(i / DEMO_NAMES.length) + 1) : ""), pricePerNight: pn, total: pn * n, score: Math.round((6.8 + rnd() * 2.6) * 10) / 10, stars: 2 + (i % 3), km: Math.round((0.2 + rnd() * 4) * 10) / 10, photo: null, board: i % 4 === 1 ? "Desayuno incluido" : null, hotelType: [204, 206, 201, 213, 220][i % 5] }; });
 hotels.sort((a, b) => a.total - b.total);
 return { hotels, found: 400 + Math.round(rnd() * 300), nights: n, demo: true };
 }
+// Tipos de alojamiento (los mismos grupos que la función «hotels»): las búsquedas completas traen todos menos albergues y la página filtra
+const TG = { hotels: [204, 205, 207, 208, 216, 218, 227, 231, 247, 276, 278], resorts: [206, 274], apartments: [201, 219, 229], villas: [213, 250], houses: [220, 221, 222, 223, 228, 230, 212], hostels: [203] };
+window.FFTG = (id) => { for (const k in TG) if (TG[k].includes(+id)) return k; return "hotels"; };
+window.FFTGK = [["hotels", "Hoteles"], ["resorts", "Resorts y todo incluido"], ["apartments", "Apartamentos"], ["villas", "Villas"], ["houses", "Casas y alojamientos rurales"], ["hostels", "Albergues"]];
+window.FFTGL = { "Tipo de alojamiento": ["Property type", "Type d'hébergement", "Unterkunftsart", "Tipo de alojamento"], "Hoteles": ["Hotels", "Hôtels", "Hotels", "Hotéis"], "Resorts y todo incluido": ["Resorts and all-inclusive", "Resorts et tout compris", "Resorts und All-inclusive", "Resorts e tudo incluído"], "Apartamentos": ["Apartments", "Appartements", "Apartments", "Apartamentos"], "Villas": ["Villas", "Villas", "Villen", "Moradias"], "Casas y alojamientos rurales": ["Houses and country stays", "Maisons et gîtes", "Häuser und Landunterkünfte", "Casas e turismo rural"], "Albergues": ["Hostels", "Auberges", "Hostels", "Albergues"] };
 async function search(p) {
+if (p && p.all && !p.types) p = { ...p, types: ["hotels", "resorts", "apartments", "villas", "houses"] };
 if (DEMO) { await new Promise((r) => setTimeout(r, 700)); return demoHotels(p); }
 const t = await token();
 if (!t) { const e = new Error(T("Inicia sesión para ver los hoteles.")); e.code = "login"; throw e; }
