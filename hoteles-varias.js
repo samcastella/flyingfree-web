@@ -28,6 +28,14 @@ const X = {
   "Elegido": ["Chosen", "Choisi", "Gewählt", "Escolhido"],
   "Ver más hoteles": ["See more hotels", "Voir plus d'hôtels", "Mehr Hotels", "Ver mais hotéis"],
   "Ver presupuesto": ["See budget", "Voir le budget", "Budget ansehen", "Ver orçamento"],
+  "Viaje completo": ["Whole trip", "Voyage complet", "Ganze Reise", "Viagem completa"],
+  "{p} por persona": ["{p} per person", "{p} par personne", "{p} pro Person", "{p} por pessoa"],
+  "Vuelo + {h}": ["Flight + {h}", "Vol + {h}", "Flug + {h}", "Voo + {h}"],
+  "Presupuesto del viaje": ["Trip budget", "Budget du voyage", "Reisebudget", "Orçamento da viagem"],
+  "Vuelos": ["Flights", "Vols", "Flüge", "Voos"], "Hotel": ["Hotel", "Hôtel", "Hotel", "Hotel"],
+  "Ver vuelos": ["See flights", "Voir les vols", "Flüge ansehen", "Ver voos"],
+  "Reservar el hotel": ["Book the hotel", "Réserver l'hôtel", "Hotel buchen", "Reservar o hotel"],
+  "Ver hoteles": ["See hotels", "Voir les hôtels", "Hotels ansehen", "Ver hotéis"],
   "Actualizar hoteles": ["Update hotels", "Mettre à jour les hôtels", "Hotels aktualisieren", "Atualizar hotéis"],
   "Borrar": ["Clear", "Effacer", "Löschen", "Apagar"],
   "Cerrar": ["Close", "Fermer", "Schließen", "Fechar"],
@@ -173,7 +181,7 @@ css.textContent = `#fTog,#fBox{display:none!important}
 #vfDlg .ft .r{display:flex;gap:10px;align-items:center}
 #vfDlg .ft .clr{border:0;background:none;color:#6b4fd8;font:inherit;font-size:15px;font-weight:700;min-height:52px;padding:0 8px;cursor:pointer}
 #vfDlg .ft .go{flex:1;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:16px;min-height:54px;cursor:pointer}
-#vcDlg,#vdDlg{width:min(560px,100vw);max-width:100vw;max-height:min(860px,100dvh);border-radius:26px;display:none;flex-direction:column}
+#vcDlg,#vdDlg{width:min(560px,100vw);max-width:100vw;max-height:min(860px,100dvh);border-radius:26px;display:none;flex-direction:column}#vdDlg{height:min(820px,90vh)}
 #vcDlg[open],#vdDlg[open]{display:flex}
 #vcDlg .body{overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
 #vcDlg .tl{display:flex;align-items:center;gap:10px;padding:0 20px 10px;flex-wrap:wrap}
@@ -325,6 +333,13 @@ function dlg(id) {
 function openFilters(tab) {
   fd = { tab, trip: clone(TF), own: stops.map((s) => (s.ff ? clone(s.ff) : null)) };
   const d = dlg("vfDlg"); drawFilters(); if (!d.open) d.showModal();
+  if (!mob()) { document.documentElement.classList.add("vfopen"); d.addEventListener("close", () => document.documentElement.classList.remove("vfopen"), { once: true }); }
+}
+// En el ordenador los filtros se aplican al momento (la ventana se queda abierta a la izquierda y los hoteles cambian a la derecha)
+function liveApply() {
+  TF = clone(fd.trip); stops.forEach((s, i) => { s.ff = fd.own[i] ? clone(fd.own[i]) : null; });
+  budgetSaved = false; window.renderStops();
+  if (stops.some((x) => x.code && !x.list && !x.loading)) g(() => searchMulti());
 }
 function drawFilters() {
   const d = dlg("vfDlg"), t = fd.tab, s = t ? stops[t - 1] : null, cn = s ? cityN(s) : "";
@@ -351,7 +366,7 @@ function drawFilters() {
 <div class="fg"><b>${esc(L("Servicios"))}</b>${AM.map(([k, l]) => ck("amen", k, cur.amen.includes(k), L(l), cnt("amen", (h) => (h.amen || []).includes(k)))).join("")}</div>
 </div>
 <div class="ft"><span class="sm">${esc(owners.length ? L("Filtros propios en {c} · el resto, los del viaje", { c: owners.join(L(" y ")) }) : L("Todas las ciudades usan los filtros del viaje"))}</span>
-<div class="r"><button type="button" class="clr" data-clear>${esc(L("Borrar"))}</button><button type="button" class="go" data-apply>${esc(L("Actualizar hoteles"))}</button></div></div>`;
+<div class="r"><button type="button" class="clr" data-clear>${esc(L("Borrar"))}</button><button type="button" class="go" data-apply>${esc(L(mob() ? "Actualizar hoteles" : "Ver hoteles"))}</button></div></div>`;
   d.querySelector(".body").scrollTop = keep;
   d.querySelector(`[aria-selected=true]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const edit = () => { if (!fd.tab) return fd.trip; const i = fd.tab - 1; if (!fd.own[i]) fd.own[i] = clone(fd.trip); return fd.own[i]; };
@@ -374,6 +389,7 @@ function drawFilters() {
     // Si alguna ciudad aún no tiene hoteles, se buscan ya (sin pasar por «Calcular presupuesto»)
     if (stops.some((x) => x.code && !x.list && !x.loading)) g(() => searchMulti());
   };
+  if (!mob() && d.open) liveApply();
 }
 
 // ---------- «Cambiar»: elegir otro hotel de la ciudad ----------
@@ -430,7 +446,7 @@ function openDates(i) {
       draw();
     });
     d.querySelector("[data-ok]").onclick = () => {
-      if (first && start !== a0) { const ms = $("#mStart"); if (ms) ms.value = start; }
+      if (first && start !== a0) { const ms = $("#mStart"); if (ms) { ms.value = start; ms.dispatchEvent(new Event("change")); } g(() => window.FFCal.paint()); }
       s.ci = null; s.co = null; s.nights = n;
       g(() => markDirty()); d.close(); window.renderStops();
     };
@@ -472,6 +488,20 @@ pxCss.textContent += `
 #hDlg{width:100vw!important;max-width:100vw!important;height:100dvh;max-height:100dvh!important;margin:0;border-radius:0!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .vs-acts .ah h3{display:none}#hDlg .hd-price{flex:1 1 100%!important}#hDlg .hd-x{position:sticky!important;top:12px;right:auto;align-self:flex-end;margin:12px 12px -56px 0;box-shadow:0 4px 14px rgb(11 20 64 / .18)}}
 html:has(dialog[open]){overflow:hidden}
+.hpick{border:0;border-radius:999px;background:#0B1440;color:#fff;font:inherit;font-weight:800;font-size:15px;min-height:46px;padding:0 18px;cursor:pointer;width:100%}.hpick[disabled]{background:#16805A;cursor:default}
+.hcard.hsel{outline:2px solid #D45BF0;outline-offset:-2px}
+#flightBar .ftot1{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-top:1px solid rgb(255 255 255 / .15);padding-top:12px}
+#flightBar .ftot1 .l{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-right:auto}#flightBar .ftot1 .l span{opacity:.8}#flightBar .ftot1 .l b{font-size:24px}#flightBar .ftot1 .l small{opacity:.75}#flightBar .ftot1 .l .h{flex-basis:100%}
+#vbDlg{width:min(520px,100vw);max-width:100vw;border-radius:26px;display:none;flex-direction:column;max-height:92vh}#vbDlg[open]{display:flex}
+#vbDlg .bd{padding:4px 20px 22px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#vbDlg .it{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}#vbDlg .it div{flex:1;display:flex;flex-direction:column;gap:2px}#vbDlg .it small{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}#vbDlg .it span{font-size:13px;color:var(--muted)}#vbDlg .it .p{font-size:18px}
+#vbDlg .ln{font-weight:700;color:#6b4fd8;text-decoration:none;font-size:14px}#vbDlg .bk{justify-content:center}
+#vbDlg .tt{display:flex;justify-content:space-between;align-items:baseline;padding-top:6px}#vbDlg .tt b{font-size:30px}#vbDlg .pp{color:var(--muted)}
+@media(max-width:760px){#vbDlg{width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0}}
+
+@media(min-width:761px){#vfDlg{margin:0;position:fixed;left:0;top:0;height:100vh;max-height:100vh;width:400px;border-radius:0 26px 26px 0;box-shadow:12px 0 40px rgb(11 20 64 / .18)}#vfDlg::backdrop{background:transparent}
+html.vfopen body{padding-left:400px;transition:padding .2s}html.vfopen{overflow:auto!important}}
+
 .vl-n{font-size:13px;color:var(--muted)}.vl{display:flex;flex-direction:column;gap:10px}
 .vl-o{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:10px;background:#fff}.vl-o.sel{border-color:#D45BF0;background:#FBF8FF}
 .vl-o .ph{flex:none;width:72px;height:72px;border-radius:14px;background:#E6E1FF center/cover no-repeat;border:0;padding:0;cursor:pointer}
@@ -555,6 +585,63 @@ const pplInit = () => peopleField("adults", "rooms", "kids") & peopleField("mAdu
 if (!pplInit()) { let n = 0; const t = setInterval(() => { if (pplInit() || ++n > 40) clearInterval(t); }, 250); }
 
 // (el calendario grande ya va con scroll en el móvil: hoteles-plus.js)
+
+// ---------- «Empieza el» en varias ciudades: misma ventana que las fechas de cada ciudad (sin fechas flexibles) ----------
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.("#dStart") || g(() => mode) !== "multi" || !stops.length) return;
+  e.preventDefault(); e.stopImmediatePropagation(); openDates(0);
+}, true);
+
+// ---------- Una ciudad con vuelo (desde los resultados de vuelos): «Elegir» en cada hotel y presupuesto arriba ----------
+const OF = { sel: null, list: [], ctx: null };
+const ofHotel = () => { const one1 = g(() => one); const l = one1?.list || []; return l.find((h) => h.id === OF.sel) || null; };
+function ofPaint() {
+  const fl = window.FFFlight?.get(), fb = document.getElementById("flightBar"), one1 = g(() => one);
+  if (!fl || !fb || g(() => mode) !== "one" || !one1?.list?.length) { fb?.querySelector(".ftot1")?.remove(); return; }
+  if (!ofHotel()) OF.sel = [...one1.list].sort((a, b) => a.total - b.total)[0]?.id ?? null;
+  const h = ofHotel(), ad = one1.ad || +$("#adults").value || 1, people = ad + (window.FFKids?.ages().length || 0), tot = +fl.price + (h?.total || 0);
+  let t = fb.querySelector(".ftot1");
+  if (!t) { t = document.createElement("div"); t.className = "ftot1"; fb.appendChild(t); }
+  t.innerHTML = `<div class="l"><span>${esc(L("Viaje completo"))}</span><b>${esc(eur(tot))}</b>${people > 1 ? `<small>${esc(L("{p} por persona", { p: eur(tot / people) }))}</small>` : ""}<small class="h">${h ? esc(L("Vuelo + {h}", { h: h.name })) : ""}</small></div><button type="button" class="vpres">${esc(L("Ver presupuesto"))}</button>`;
+  t.querySelector(".vpres").onclick = ofBudget;
+  document.querySelectorAll("#hList .hcard").forEach((c) => {
+    const b = c.querySelector(".hpick"); if (!b) return; const on = b.dataset.id === OF.sel;
+    b.disabled = on; b.textContent = on ? "✓ " + L("Elegido") : L("Elegir"); c.classList.toggle("hsel", on);
+  });
+}
+function ofBudget() {
+  const fl = window.FFFlight?.get(), h = ofHotel(), one1 = g(() => one); if (!fl || !h || !one1) return;
+  const ad = one1.ad || 1, people = ad + (window.FFKids?.ages().length || 0), n = H.nightsBetween(one1.ci, one1.co), tot = +fl.price + h.total;
+  const d = dlg("vbDlg");
+  d.innerHTML = `<div class="vhd"><h2>${esc(L("Presupuesto del viaje"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="bd"><div class="it"><div><small>${esc(L("Vuelos"))}</small><b>${esc(fl.label || "")}</b><span>${esc([fl.dates, fl.nums].filter(Boolean).join(" · "))}</span></div><b class="p">${esc(eur(fl.price))}</b></div>
+${(fl.links || []).map((x) => `<a class="ln" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t || L("Ver vuelos"))} ↗</a>`).join("")}
+<div class="it"><div><small>${esc(L("Hotel"))}</small><b>${esc(h.name)}</b><span>${esc(H.fmtDay(one1.ci))} – ${esc(H.fmtDay(one1.co))} · ${esc(nn(n))}</span></div><b class="p">${esc(eur(h.total))}</b></div>
+<button type="button" class="ghost bk" data-book>${esc(L("Reservar el hotel"))} ↗</button>
+<div class="tt"><span>${esc(L("Viaje completo"))}</span><b>${esc(eur(tot))}</b></div>${people > 1 ? `<small class="pp">${esc(L("{p} por persona", { p: eur(tot / people) }))}</small>` : ""}</div>`;
+  d.querySelector("[data-close]").onclick = () => d.close();
+  d.querySelector("[data-book]").onclick = () => g(() => H.book(h, one1.ci, one1.co, ad));
+  d.showModal();
+}
+if (typeof deco === "function") {
+  const od = deco;
+  deco = function (root, items, ctx) {
+    const r = od.apply(this, arguments);
+    try {
+      if (window.FFFlight?.get() && g(() => mode) === "one" && root?.closest?.("#hList")) {
+        root.querySelectorAll(".hcard").forEach((c, k) => {
+          const h = items[k]; if (!h || c.querySelector(".hpick")) return;
+          const b = document.createElement("button"); b.type = "button"; b.className = "hpick"; b.dataset.id = h.id;
+          b.onclick = () => { OF.sel = h.id; ofPaint(); };
+          (c.querySelector(".hbook") || c.querySelector(".hbody"))?.before(b);
+        });
+        ofPaint();
+      }
+    } catch {}
+    return r;
+  };
+}
+window.addEventListener("ff-flight", () => setTimeout(ofPaint, 0));
 
 // ---------- Arranque ----------
 neutral();
