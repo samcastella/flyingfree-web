@@ -92,6 +92,7 @@ if (st.mode === "months" && !st.months.size) return T("Elige al menos un mes.");
 if (st.mode === "range" && (!$("#dFrom").value || !$("#dTo").value || (st.trip === "ow" ? $("#dTo").value < $("#dFrom").value : $("#dTo").value <= $("#dFrom").value))) return T(st.trip === "ow" ? "Elige en el calendario el primer y el último día de ida." : "Elige en el calendario la primera ida y la última vuelta.");
 if (st.mode === "exact" && (!$("#dFrom").value || !$("#dTo").value)) return T("Elige en el calendario el día de ida y el de vuelta.");
 if (st.mode === "flex" && (!$("#dFrom").value || !$("#dTo").value || !$("#rFrom").value)) return T("Elige en el calendario los días de salida y luego los de vuelta.");
+if (st.mode === "flex" && ((Date.parse($("#dTo").value) - Date.parse($("#dFrom").value)) / 864e5 > 6 || ($("#rTo").value && (Date.parse($("#rTo").value) - Date.parse($("#rFrom").value)) / 864e5 > 6))) return T("En ida y vuelta flexibles puedes elegir como mucho 7 días de salida y 7 días de vuelta.");
 }
 if (key === "1" && (parseInt($("#nMin").value) || 1) > (parseInt($("#nMax").value) || 1)) return T("El mínimo de noches no puede ser mayor que el máximo.");
 if (key === "2") {
