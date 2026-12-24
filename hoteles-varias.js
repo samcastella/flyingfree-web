@@ -24,6 +24,7 @@ const X = {
   "Todas las ciudades usan los filtros del viaje": ["Every city uses the trip filters", "Toutes les villes utilisent les filtres du voyage", "Alle Städte nutzen die Filter der Reise", "Todas as cidades usam os filtros da viagem"],
   " y ": [" and ", " et ", " und ", " e "],
   "Actualizar filtros": ["Update filters", "Mettre à jour les filtres", "Filter aktualisieren", "Atualizar filtros"],
+  "Actualizar hoteles": ["Update hotels", "Mettre à jour les hôtels", "Hotels aktualisieren", "Atualizar hotéis"],
   "Borrar": ["Clear", "Effacer", "Löschen", "Apagar"],
   "Cerrar": ["Close", "Fermer", "Schließen", "Fechar"],
   "Nombre del hotel": ["Hotel name", "Nom de l’hôtel", "Hotelname", "Nome do hotel"],
@@ -204,7 +205,7 @@ section:has(#oneForm)>.wrap>.card{padding:12px!important;gap:10px!important;bord
 #oneForm,#multiHead{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important}#oneForm[hidden],#multiHead[hidden]{display:none!important}
 #oneForm>*,#multiHead>*{grid-column:span 2;min-width:0}#oneForm>.f:first-child,#oneForm>.dsel{grid-column:1/-1}#multiHead>.f:first-child{grid-column:1/-1}
 #oneForm .f,#multiHead .f{padding:7px 12px!important;border-radius:14px!important;font-size:11.5px!important;gap:2px!important;min-height:0!important}
-#oneForm .f input,#oneForm .f select,#multiHead .f input,#multiHead .f select{font-size:15px!important;min-height:24px!important;padding:0!important;text-overflow:ellipsis}
+#oneForm .f input,#oneForm .f select,#multiHead .f input,#multiHead .f select{font-size:16px!important;min-height:24px!important;padding:0!important;text-overflow:ellipsis}
 #oneForm .dsel b,#multiHead .dsel b{font-size:15px!important;min-height:24px!important}
 #oneForm .kids,#multiHead .kids{grid-column:1/-1}
 section:has(#oneForm) .row:has(#go){gap:8px}section:has(#oneForm) #go{width:100%;justify-content:center;min-height:50px!important}
@@ -264,7 +265,7 @@ ${stops.length > 1 ? `<button type="button" class="vs-x" data-rm="${i}" aria-lab
 <button type="button" class="vs-dates" data-cal="${i}">${SVG_C}<b>${esc(shortDay(a))} → ${esc(shortDay(b))} ${esc(monthS(b))}</b><span class="pill">${esc(nn(n))}</span></button>
 <div class="vs-row"><button type="button" class="vs-pf${own ? " own" : ""}" data-pf="${i}">${SVG_F}<span style="white-space:nowrap">${esc(L("Personalizar filtros"))}</span>${own ? `<i>· ${nF(s.ff)}</i>` : ""}</button>
 <label class="vs-sort"><span style="position:absolute;left:-9999px">${esc(L("Ordenar hoteles de {c}", { c: cn }))}</span><select data-sort="${i}">${sorts.map(([k, l]) => `<option value="${k}" ${(s.sort || "price") === k ? "selected" : ""}>${esc(L(l))}</option>`).join("")}</select>${SVG_D}</label></div>
-${body(s, i)}${s.list?.length && window.FFActs ? `<details class="vs-acts" data-ao="${i}" ${s.actsOpen ? "open" : ""}><summary>🎟️ ${esc(L("Qué hacer en {c}", { c: cn }))}</summary><div data-acts="${i}"></div></details>` : ""}</div>`;
+${body(s, i)}${s.list?.length && window.FFActs ? `<details class="vs-acts" data-ao="${i}" ${s.actsOpen !== false ? "open" : ""}><summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:8px"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>${esc(L("Qué hacer en {c}", { c: cn }))}</summary><div data-acts="${i}"></div></details>` : ""}</div>`;
 }
 function newRender() {
   const dates = stopDates(), ad = +$("#mAdults").value;
@@ -329,7 +330,7 @@ function drawFilters() {
 <div class="fg"><b>${esc(L("Servicios"))}</b>${AM.map(([k, l]) => ck("amen", k, cur.amen.includes(k), L(l), cnt("amen", (h) => (h.amen || []).includes(k)))).join("")}</div>
 </div>
 <div class="ft"><span class="sm">${esc(owners.length ? L("Filtros propios en {c} · el resto, los del viaje", { c: owners.join(L(" y ")) }) : L("Todas las ciudades usan los filtros del viaje"))}</span>
-<div class="r"><button type="button" class="clr" data-clear>${esc(L("Borrar"))}</button><button type="button" class="go" data-apply>${esc(L("Actualizar filtros"))}</button></div></div>`;
+<div class="r"><button type="button" class="clr" data-clear>${esc(L("Borrar"))}</button><button type="button" class="go" data-apply>${esc(L("Actualizar hoteles"))}</button></div></div>`;
   d.querySelector(".body").scrollTop = keep;
   d.querySelector(`[aria-selected=true]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const edit = () => { if (!fd.tab) return fd.trip; const i = fd.tab - 1; if (!fd.own[i]) fd.own[i] = clone(fd.trip); return fd.own[i]; };
@@ -349,6 +350,8 @@ function drawFilters() {
     const q = d.querySelector("[data-q]"); if (q && q.value.trim() !== cur.q) edit().q = q.value.trim();
     TF = fd.trip; stops.forEach((s, i) => { s.ff = fd.own[i]; });
     budgetSaved = false; d.close(); window.renderStops();
+    // Si alguna ciudad aún no tiene hoteles, se buscan ya (sin pasar por «Calcular presupuesto»)
+    if (stops.some((x) => x.code && !x.list && !x.loading)) g(() => searchMulti());
   };
 }
 
@@ -442,7 +445,30 @@ pxCss.textContent = `.pxh{display:none!important}
 @media(max-width:760px){#vpDlg{width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0}
 #oneForm>.ppl{grid-column:span 3!important}#oneForm>.dsel{grid-column:span 3!important}#multiHead>*{grid-column:span 3!important}
 #oneForm .ppl b,#multiHead .ppl b{font-size:15px!important;min-height:24px;line-height:24px}}`;
+pxCss.textContent += `
+@media(max-width:760px){input,select,textarea{font-size:16px!important}
+.hres .card>.row:first-child{display:grid!important;grid-template-columns:auto auto 1fr;align-items:center;gap:8px}.hres .card>.row:first-child>div:first-child{grid-column:1/-1}
+.hres .vseg{display:none!important}
+.hres .hfbtn,.hres .hmapbtn{width:46px;height:46px;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;font-size:0!important;position:relative}
+.hres .hfbtn svg,.hres .hmapbtn svg{width:20px;height:20px}.hres #hFilN{position:absolute;top:-4px;right:-4px;font-size:11px;font-weight:800;background:#6b4fd8;color:#fff;border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}.hres #hFilN:empty{display:none}
+.hres label.f:has(#hSort){justify-self:end;position:relative;display:flex!important;flex-direction:row!important;align-items:center;gap:6px;min-height:46px;padding:0 16px!important;border-radius:999px!important;font-size:0!important;color:var(--ink)}
+.hres label.f:has(#hSort)::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat}
+.hres label.f:has(#hSort)::after{content:attr(data-l);font-size:15px;font-weight:700}
+.hres #hSort{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#hDlg{width:100vw!important;max-width:100vw!important;height:100dvh;max-height:100dvh!important;margin:0;border-radius:0!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.vs-acts .ah h3{display:none}#hDlg .hd-price{flex:1 1 100%!important}#hDlg .hd-x{position:sticky!important;top:12px;right:auto;align-self:flex-end;margin:12px 12px -56px 0;box-shadow:0 4px 14px rgb(11 20 64 / .18)}}
+html:has(dialog[open]){overflow:hidden}
+`;
 document.head.appendChild(pxCss);
+const FIL_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+const SORT_L = { es: "Ordenar por…", en: "Sort by…", fr: "Trier par…", de: "Sortieren…", pt: "Ordenar por…" }[(window.FFI18N?.lang) || "es"] || "Ordenar por…";
+function resBar() {
+  const b = document.getElementById("hFilBtn");
+  if (b && !b.dataset.ic) { const n = b.querySelector("#hFilN"); b.dataset.ic = "1"; b.setAttribute("aria-label", b.textContent.replace("☰", "").trim()); b.innerHTML = FIL_IC + `<span class="t">${esc(b.getAttribute("aria-label"))}</span>`; if (n) b.appendChild(n); }
+  const m = document.querySelector(".hres .hmapbtn"); if (m && !m.getAttribute("aria-label")) m.setAttribute("aria-label", m.textContent.trim());
+  const so = document.getElementById("hSort"); if (so) so.closest("label")?.setAttribute("data-l", SORT_L);
+}
+const o1 = document.getElementById("out1"); if (o1) new MutationObserver(resBar).observe(o1, { childList: true, subtree: true });
 const ageTxt = (y) => y === 0 ? PL[10] : y === 1 ? PL[11] : PL[9].replace("{n}", y);
 function peopleField(adSel, rmId, kdId) {
   const ad = document.getElementById(adSel), rm = document.getElementById(rmId), kd = document.getElementById(kdId);

@@ -19,7 +19,7 @@ const T = (s, v) => (XC >= 0 && X[s] ? X[s][XC] : H.T(s, v));
 const params0 = H.params;
 H.params = (...a) => { const p = params0(...a); const c = H.cityByCode(a[0]); if (p && c?.placeId) p.placeId = c.placeId; return p; };
 /** Buscador de destinos de hoteles: desplegable grande con ciudad, provincia y país; también islas y regiones (Phi Phi, Krabi…) */
-const PK_CSS = `.pk{position:fixed;z-index:60;background:#fff;border-radius:22px;box-shadow:0 24px 60px rgb(11 20 64 / .22);border:1px solid #ece9fb;overflow:auto;max-height:min(460px,62vh);padding:8px}
+const PK_CSS = `.pk{position:absolute;z-index:60;background:#fff;border-radius:22px;box-shadow:0 24px 60px rgb(11 20 64 / .22);border:1px solid #ece9fb;overflow:auto;max-height:min(460px,62vh);padding:8px}
 .pk-h{font-size:12px;font-weight:700;letter-spacing:.06em;color:#6b4fd8;padding:10px 14px 6px;text-transform:uppercase}
 .pk-r{display:flex;align-items:center;gap:14px;width:100%;border:0;background:transparent;text-align:left;padding:10px 14px;border-radius:16px;min-height:62px;cursor:pointer;font:inherit;color:#0B1440}
 .pk-r:hover,.pk-r.on{background:#F1EFFF}.pk-i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#E6E1FF;font-size:20px}
@@ -51,7 +51,7 @@ function pkPlace() {
 if (!pkEl || !pkInput) return;
 const r = pkInput.closest("label")?.getBoundingClientRect() ?? pkInput.getBoundingClientRect();
 const w = Math.min(Math.max(r.width, 440), window.innerWidth - 24);
-pkEl.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + "px"; pkEl.style.top = (r.bottom + 8) + "px"; pkEl.style.width = w + "px";
+pkEl.style.left = (scrollX + Math.max(12, Math.min(r.left, window.innerWidth - w - 12))) + "px"; pkEl.style.top = (scrollY + r.bottom + 8) + "px"; // posición en la página: en el iPhone, con el teclado abierto, «fixed» se descuadra pkEl.style.width = w + "px";
 }
 function pkRender(head, items, msg) {
 if (!pkEl) { pkEl = document.createElement("div"); pkEl.className = "pk"; pkEl.setAttribute("role", "listbox"); document.body.appendChild(pkEl);

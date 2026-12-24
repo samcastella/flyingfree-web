@@ -168,3 +168,12 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
 .lairl{display:flex;align-items:center;gap:8px}.lairl img{width:22px;height:22px;border-radius:5px;object-fit:contain;background:#fff}
 #dayLoad svg{max-width:100%;height:auto}
 .bar.empty{background:#EEEBFB;height:3px;min-height:3px;border-radius:2px;cursor:default}
+
+/* Meses como en la app: icono, mes y año */
+#monthsBox.months{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#monthsBox .mon{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;min-height:0;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+#monthsBox .mon b{font-size:16px;font-weight:700}#monthsBox .mon small{font-size:12px;color:var(--muted)}
+#monthsBox .mon.on{background:#F1EFFF;color:#6B4FD8;border:2px solid #FF7B6B;padding:13.5px 5.5px}
+/* Calendario de vuelos en el móvil: meses seguidos con scroll */
+@media(max-width:720px){.calwrap .cal-bar{display:none}.calwrap .cal-months{display:flex;flex-direction:column;gap:22px;max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain;margin:0 -6px;padding:0 6px}.calwrap .cal-m + .cal-m{display:block}}
+@media(max-width:760px){input,select,textarea{font-size:16px!important}}

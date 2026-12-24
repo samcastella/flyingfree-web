@@ -314,4 +314,61 @@ ${st.items.length < st.total ? `<div style="display:flex;justify-content:center"
 }
 for (const [id, v] of [["#afrom", qs.get("desde")], ["#ato", qs.get("hasta")]]) if (/^\d{4}-\d{2}-\d{2}$/.test(v || "") && v >= today) { $(id).value = v; st[id === "#afrom" ? "from" : "to"] = v; }
 if (qs.get("q")) { inp.value = qs.get("q"); if (+qs.get("d")) st.dest = { id: +qs.get("d"), name: qs.get("q") }; run(); }
+// ---------- En el móvil: un solo campo «Fechas» que abre un calendario con scroll (como en Hoteles) ----------
+(() => {
+  if (!matchMedia("(max-width: 760px)").matches) return;
+  const fi = $("#afrom"), ti = $("#ato"); if (!fi || !ti) return;
+  const lang = (window.FFI18N?.lang) || "es", loc = { es: "es-ES", en: "en-GB", fr: "fr-FR", de: "de-DE", pt: "pt-PT" }[lang] || "es-ES";
+  const W = { es: ["Fechas", "Cualquier día", "Elige las fechas", "Toca el primer día y luego el último", "Borrar", "Listo"], en: ["Dates", "Any day", "Choose dates", "Tap the first day, then the last", "Clear", "Done"], fr: ["Dates", "N'importe quel jour", "Choisissez les dates", "Touchez le premier jour puis le dernier", "Effacer", "OK"], de: ["Daten", "Beliebiger Tag", "Daten wählen", "Ersten und dann letzten Tag antippen", "Löschen", "Fertig"], pt: ["Datas", "Qualquer dia", "Escolha as datas", "Toque no primeiro dia e depois no último", "Limpar", "Pronto"] }[lang] || [];
+  const day = (x) => new Intl.DateTimeFormat(loc, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
+  const css = document.createElement("style");
+  css.textContent = `input,select,textarea{font-size:16px!important}.adates{cursor:pointer;text-align:left;font:inherit;background:#fff}.adates b{display:block;font-size:16px;font-weight:700;color:var(--ink);min-height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acDlg{border:0;padding:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;background:#fff;color:var(--ink);display:none;flex-direction:column;font-family:inherit}#acDlg[open]{display:flex}#acDlg::backdrop{background:rgb(11 20 64 / .45)}
+#acDlg .h{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 8px}#acDlg .h div{flex:1}#acDlg .h b{display:block;font-size:22px}#acDlg .h span{font-size:13px;color:var(--muted)}
+#acDlg .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink)}
+#acDlg .sum{margin:0 20px 8px;padding:10px 14px;border-radius:16px;background:#F1EFFF;font-weight:700;font-size:15px}
+#acDlg .wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:0 20px 8px;border-bottom:1px solid var(--line)}
+#acDlg .cal{flex:1;min-height:0;overflow:auto;padding:8px 20px;display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
+#acDlg .mo b{display:block;font-size:16px;margin-bottom:6px}#acDlg .gr{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+#acDlg .d{height:44px;display:grid;place-items:center}#acDlg .d.in{background:#EEE9FF}#acDlg .d.s{background:linear-gradient(90deg,transparent 50%,#EEE9FF 50%)}#acDlg .d.e{background:linear-gradient(90deg,#EEE9FF 50%,transparent 50%)}#acDlg .d.s.e{background:none}
+#acDlg .d button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}#acDlg .d.s button,#acDlg .d.e button{background:var(--ink);color:#fff}#acDlg .d button:disabled{color:#c3c0d8}
+#acDlg .ft{border-top:1px solid var(--line);padding:14px 20px 18px;display:flex;align-items:center;gap:12px}#acDlg .ft .clr{border:0;background:none;color:#6b4fd8;font:inherit;font-weight:700;cursor:pointer}
+#acDlg .ft .ok{margin-left:auto;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:15px;min-height:52px;padding:0 30px;cursor:pointer}`;
+  document.head.appendChild(css);
+  const lf = fi.closest("label"), lt = ti.closest("label");
+  lf.style.display = lt.style.display = "none";
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "f adates";
+  lf.before(btn);
+  const paint = () => { btn.innerHTML = `${W[0]}<b>${fi.value ? `${day(fi.value)}${ti.value && ti.value !== fi.value ? ` → ${day(ti.value)}` : ""}` : W[1]}</b>`; };
+  fi.addEventListener("change", paint); ti.addEventListener("change", paint); paint(); setTimeout(paint, 300);
+  let d = null;
+  btn.onclick = () => {
+    if (!d) { d = document.createElement("dialog"); d.id = "acDlg"; document.body.appendChild(d); }
+    const min = fi.min || new Date().toISOString().slice(0, 10);
+    let a = fi.value || null, b = ti.value || null, first = true;
+    const wd = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(loc, { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i))));
+    const draw = () => {
+      const keep = d.querySelector(".cal")?.scrollTop;
+      const m0 = new Date(min.slice(0, 7) + "-01T12:00:00Z");
+      let months = "";
+      for (let k = 0; k < 12; k++) {
+        const y = m0.getUTCFullYear(), mo = m0.getUTCMonth() + k, f = new Date(Date.UTC(y, mo, 1)), off = (f.getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+        let cells = '<div class="d"></div>'.repeat(off);
+        for (let i = 1; i <= n; i++) { const x = new Date(Date.UTC(y, mo, i)).toISOString().slice(0, 10), c = [x === a ? "s" : "", x === b || (x === a && !b) ? "e" : "", a && b && x > a && x < b ? "in" : ""].filter(Boolean).join(" ");
+          cells += `<div class="d ${c}"><button type="button" data-day="${x}" ${x < min ? "disabled" : ""}>${i}</button></div>`; }
+        months += `<div class="mo"><b>${((t) => t.charAt(0).toUpperCase() + t.slice(1))(new Intl.DateTimeFormat(loc, { month: "long", year: "numeric", timeZone: "UTC" }).format(f))}</b><div class="gr">${cells}</div></div>`;
+      }
+      d.innerHTML = `<div class="h"><div><b>${W[2]}</b><span>${W[3]}</span></div><button type="button" class="x" data-x aria-label="×">×</button></div>
+<div class="sum">${a ? `${day(a)}${b && b !== a ? ` → ${day(b)}` : ""}` : W[1]}</div><div class="wk">${wd.map((x) => `<span>${x}</span>`).join("")}</div>
+<div class="cal">${months}</div><div class="ft"><button type="button" class="clr" data-c>${W[4]}</button><button type="button" class="ok" data-ok>${W[5]}</button></div>`;
+      const cal = d.querySelector(".cal");
+      if (keep != null && !first) cal.scrollTop = keep; else if (first) { first = false; d.querySelector(".d.s")?.scrollIntoView({ block: "center" }); }
+      d.querySelector("[data-x]").onclick = () => d.close();
+      d.querySelector("[data-c]").onclick = () => { a = b = null; draw(); };
+      d.querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { const k = el.dataset.day; if (!a || b) { a = k; b = null; } else if (k < a) a = k; else b = k; draw(); });
+      d.querySelector("[data-ok]").onclick = () => { d.close(); fi.value = a || ""; fi.dispatchEvent(new Event("change")); ti.value = b || a || ""; ti.dispatchEvent(new Event("change")); paint(); };
+    };
+    draw(); d.showModal();
+  };
+})();
 })();
