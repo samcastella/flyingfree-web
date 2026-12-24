@@ -418,36 +418,76 @@ function openDates(i) {
   draw(); if (!d.open) d.showModal();
 }
 
-// ---------- En el móvil, el calendario grande también va con scroll (todas las fechas de la página de hoteles) ----------
-function scrollCal(o) {
-  const d = dlg("vdDlg"), range = o.mode === "range", minD = o.min || H.addDays(new Date().toISOString().slice(0, 10), 1);
-  let a = o.start || null, b = range ? o.end || null : null;
-  const fmtL = (x) => x ? new Intl.DateTimeFormat(H.I?.loc || "es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z")) : "—";
-  const first = (a || minD).slice(0, 7);
-  let did = false;
-  const draw = () => {
-    const keep = d.querySelector(".cal")?.scrollTop, n = range && a && b ? H.nightsBetween(a, b) : 0;
-    const m0 = new Date(first + "-01T12:00:00Z"), months = [];
-    for (let k = 0; k < 12; k++) months.push(new Date(Date.UTC(m0.getUTCFullYear(), m0.getUTCMonth() + k, 1, 12)));
-    const day = (y, mo, dd) => `${y}-${String(mo + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-    d.innerHTML = `<div class="vhd"><h2>${esc(range ? (g(() => T("Elige las fechas")) || "Fechas") : (o.title || g(() => T("Elige el día")) || "Fecha"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
-<div class="info">${SVG_C}<span>${range ? `<b>${esc(fmtL(a))}</b> → <b>${esc(fmtL(b))}</b>${n ? ` · ${esc(nn(n))}` : ""}` : `<b>${esc(fmtL(a))}</b>`}</span></div>
-<div class="wk">${(col === -1 ? "LMXJVSD" : col === 2 ? "MDMDFSS" : "MTWTFSS").split("").map((x) => `<span>${x}</span>`).join("")}</div>
-<div class="cal">${months.map((m) => { const y = m.getUTCFullYear(), mo = m.getUTCMonth(), off = (m.getUTCDay() + 6) % 7, dn = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-  let cells = "<div class=\"d\"></div>".repeat(off);
-  for (let k = 1; k <= dn; k++) { const x = day(y, mo, k), dis = x < minD || (o.max && x > o.max); const cls = [x === a ? "s" : "", x === b || (!range && x === a) ? "e" : "", range && a && b && x > a && x < b ? "in" : ""].filter(Boolean).join(" ");
-    cells += `<div class="d ${cls}"><button type="button" data-day="${x}" ${dis ? "disabled" : ""}>${k}</button></div>`; }
-  return `<div class="mo"><b>${esc(new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(m))}</b><div class="gr">${cells}</div></div>`; }).join("")}</div>
-<div class="ft">${range ? `<button type="button" data-clr style="margin:0;background:none;color:#6b4fd8;padding:0 6px">${esc(L("Borrar"))}</button>` : ""}<button type="button" data-ok ${(range ? a && b : a) ? "" : "disabled style=\"opacity:.5\""}>${esc(L("Listo"))}</button></div>`;
-    if (keep != null) d.querySelector(".cal").scrollTop = keep;
-    else if (!did) { did = true; d.querySelector(".d.s, .d.e")?.scrollIntoView({ block: "center" }); }
-    d.querySelector("[data-close]").onclick = () => d.close();
-    d.querySelector("[data-clr]")?.addEventListener("click", () => { a = b = null; draw(); });
-    d.querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { const k = el.dataset.day; if (!range) a = k; else if (!a || b) { a = k; b = null; } else if (k <= a) a = k; else b = k; draw(); });
-    d.querySelector("[data-ok]").onclick = () => { if (range ? !(a && b) : !a) return; d.close(); o.onDone(a, b); };
+// ---------- «Personas»: adultos, niños (con edades) y habitaciones en un solo campo con + y − ----------
+const PX = { es: ["Personas", "Adultos", "Niños", "Habitaciones", "Desde 18 años", "De 0 a 17 años", "Edad del niño {n}", "Listo", "hab.", "{n} años", "Menos de 1 año", "1 año", "El hotel necesita la edad para darte el precio."],
+  en: ["Guests", "Adults", "Children", "Rooms", "18 or older", "Ages 0 to 17", "Age of child {n}", "Done", "rm.", "{n} years", "Under 1", "1 year", "The hotel needs each age to quote the price."],
+  fr: ["Voyageurs", "Adultes", "Enfants", "Chambres", "18 ans et plus", "De 0 à 17 ans", "Âge de l'enfant {n}", "OK", "ch.", "{n} ans", "Moins d'1 an", "1 an", "L'hôtel a besoin de l'âge pour le prix."],
+  de: ["Personen", "Erwachsene", "Kinder", "Zimmer", "Ab 18 Jahren", "0 bis 17 Jahre", "Alter von Kind {n}", "Fertig", "Zi.", "{n} Jahre", "Unter 1", "1 Jahr", "Das Hotel braucht das Alter für den Preis."],
+  pt: ["Pessoas", "Adultos", "Crianças", "Quartos", "18 anos ou mais", "Dos 0 aos 17 anos", "Idade da criança {n}", "Pronto", "qt.", "{n} anos", "Menos de 1 ano", "1 ano", "O hotel precisa da idade para o preço."] };
+const PL = PX[(window.FFI18N?.lang) || "es"] || PX.es;
+const pxCss = document.createElement("style");
+pxCss.textContent = `.pxh{display:none!important}
+.ppl{cursor:pointer;text-align:left;font:inherit;background:#fff}.ppl b{display:block;font-size:17px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:30px;line-height:30px}
+#vpDlg{width:min(440px,100vw);max-width:100vw;border-radius:26px;display:none;flex-direction:column;max-height:100dvh}#vpDlg[open]{display:flex}
+#vpDlg .bd{padding:4px 20px 8px;overflow:auto;display:flex;flex-direction:column}
+#vpDlg .rw{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}#vpDlg .rw:last-child{border-bottom:0}
+#vpDlg .rw div{flex:1;display:flex;flex-direction:column;gap:2px}#vpDlg .rw div b{font-size:17px}#vpDlg .rw div span{font-size:13px;color:var(--muted)}
+#vpDlg .rw button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:22px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1}
+#vpDlg .rw button:disabled{opacity:.3;cursor:default}#vpDlg .rw output{min-width:24px;text-align:center;font-size:18px;font-weight:800}
+#vpDlg .ag{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 0 12px}#vpDlg .ag label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+#vpDlg .ag select{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:#fff}
+#vpDlg .ag p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+#vpDlg .ft{border-top:1px solid var(--line);padding:14px 20px 18px;display:flex}
+#vpDlg .ft button{flex:1;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:16px;min-height:52px;cursor:pointer}
+@media(max-width:760px){#vpDlg{width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0}
+#oneForm>.ppl{grid-column:span 3!important}#oneForm>.dsel{grid-column:span 3!important}#multiHead>*{grid-column:span 3!important}
+#oneForm .ppl b,#multiHead .ppl b{font-size:15px!important;min-height:24px;line-height:24px}}`;
+document.head.appendChild(pxCss);
+const ageTxt = (y) => y === 0 ? PL[10] : y === 1 ? PL[11] : PL[9].replace("{n}", y);
+function peopleField(adSel, rmId, kdId) {
+  const ad = document.getElementById(adSel), rm = document.getElementById(rmId), kd = document.getElementById(kdId);
+  if (!ad || !rm || !kd || ad.dataset.ppl) return !!ad?.dataset.ppl;
+  ad.dataset.ppl = "1";
+  const labs = [ad, rm, kd].map((x) => x.closest("label"));
+  labs.forEach((l) => l.classList.add("pxh"));
+  document.getElementById(kdId + "Ages")?.classList.add("pxh");
+  const b = document.createElement("button"); b.type = "button"; b.className = "f ppl";
+  labs[0].before(b);
+  const paint = () => { const a = +ad.value, k = +kd.value, r = +rm.value;
+    b.innerHTML = `${esc(PL[0])}<b>${esc(L(a === 1 ? "1 adulto" : "{n} adultos", { n: a }))}${k ? ` · ${esc(L(k === 1 ? "1 niño" : "{n} niños", { n: k }))}` : ""}${r > 1 ? ` · ${r} ${esc(PL[8])}` : ""}</b>`; };
+  [ad, rm, kd].forEach((x) => x.addEventListener("change", () => setTimeout(paint, 0)));
+  paint();
+  b.onclick = () => {
+    const ages = () => [...document.querySelectorAll(`#${kdId}Ages [data-kid]`)].map((x) => +x.value);
+    const st = { a: +ad.value, r: +rm.value, k: ages() };
+    const d = dlg("vpDlg");
+    const draw = () => {
+      const maxA = Math.min(40, st.r * 4), minA = st.r;
+      const row = (key, t, sub, v, min, max) => `<div class="rw"><div><b>${esc(t)}</b><span>${esc(sub)}</span></div><button type="button" data-k="${key}" data-d="-1" ${v <= min ? "disabled" : ""} aria-label="−">−</button><output>${v}</output><button type="button" data-k="${key}" data-d="1" ${v >= max ? "disabled" : ""} aria-label="+">+</button></div>`;
+      d.innerHTML = `<div class="vhd"><h2>${esc(PL[0])}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+<div class="bd">${row("a", PL[1], PL[4], st.a, minA, maxA)}${row("k", PL[2], PL[5], st.k.length, 0, 6)}${st.k.length ? `<div class="ag">${st.k.map((y, i) => `<label>${esc(PL[6].replace("{n}", i + 1))}<select data-age="${i}">${Array.from({ length: 18 }, (_, n) => `<option value="${n}" ${n === y ? "selected" : ""}>${esc(ageTxt(n))}</option>`).join("")}</select></label>`).join("")}<p>${esc(PL[12])}</p></div>` : ""}${row("r", PL[3], "", st.r, 1, 10)}</div>
+<div class="ft"><button type="button" data-ok>${esc(PL[7])}</button></div>`;
+      d.querySelector("[data-close]").onclick = () => d.close();
+      d.querySelectorAll("[data-d]").forEach((x) => x.onclick = () => { const k = x.dataset.k, dd = +x.dataset.d;
+        if (k === "a") st.a += dd; else if (k === "r") { st.r += dd; st.a = Math.max(st.r, Math.min(st.r * 4, st.a)); } else if (dd > 0) st.k.push(8); else st.k.pop();
+        draw(); });
+      d.querySelectorAll("[data-age]").forEach((x) => x.onchange = () => { st.k[+x.dataset.age] = +x.value; });
+      d.querySelector("[data-ok]").onclick = () => {
+        d.close();
+        if (+rm.value !== st.r) { rm.value = st.r; rm.dispatchEvent(new Event("change")); }
+        ad.value = st.a; ad.dispatchEvent(new Event("change"));
+        kd.value = st.k.length; kd.dispatchEvent(new Event("change"));
+        st.k.forEach((y, i) => { const s = document.querySelector(`#${kdId}Ages [data-kid="${i}"]`); if (s && +s.value !== y) { s.value = y; s.dispatchEvent(new Event("change")); } });
+        paint();
+      };
+    };
+    draw(); d.showModal();
   };
-  draw(); if (!d.open) d.showModal();
+  return true;
 }
+const pplInit = () => peopleField("adults", "rooms", "kids") & peopleField("mAdults", "mRooms", "mKids");
+if (!pplInit()) { let n = 0; const t = setInterval(() => { if (pplInit() || ++n > 40) clearInterval(t); }, 250); }
+
 // (el calendario grande ya va con scroll en el móvil: hoteles-plus.js)
 
 // ---------- Arranque ----------

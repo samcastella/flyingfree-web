@@ -1,4 +1,4 @@
-// FlyingFree · botón «Ver vídeo» y reproductor en ventana. En la home se abre solo la primera vez (sin sonido).
+// FlyingFree · botón «Ver vídeo» y reproductor en ventana. Solo se abre al pulsar el botón.
 (function () {
 const I = window.FFI18N || { lang: "es" };
 const k = Math.max(0, ["es", "en", "fr", "de", "pt"].indexOf(I.lang));
@@ -44,8 +44,6 @@ function btn() {
 const hero = document.getElementById("ffHeroCta");
 if (hero) {
   hero.insertAdjacentElement("afterend", btn());
-  let seen = false; try { seen = localStorage.getItem("ff.vid") === "1"; localStorage.setItem("ff.vid", "1"); } catch (e) {}
-  if (!seen) setTimeout(() => open(true), 900);
 }
 const ph = document.querySelector(".hero p.muted");
 if (!hero && ph) { const w = document.createElement("div"); w.style.marginTop = "4px"; w.appendChild(btn()); ph.insertAdjacentElement("afterend", w); }
