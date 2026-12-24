@@ -99,12 +99,12 @@ const D = {
 es: { k: "Contacto", h: "Escríbenos", p: "¿Una duda, una idea o algo que no funciona? Cuéntanoslo y te contestamos lo antes posible. Antes, quizá te ayuden las <a href=\"faq.html\">preguntas frecuentes</a>.",
  name: "Nombre", email: "Tu correo", topic: "Sobre qué", msg: "Mensaje", ok: "He leído la <a href=\"privacidad.html\" target=\"_blank\">política de privacidad</a> y acepto que uséis mis datos para contestarme.",
  topics: ["Ayuda para montar mi viaje", "Una duda", "Mi cuenta o mi plan", "Pagos y facturas", "Algo no funciona", "Una idea o sugerencia", "Agencias y colaboraciones", "Otra cosa"],
- send: "ENVIAR MENSAJE →", sending: "Enviando…", miss: "Rellena tu nombre, tu correo y el mensaje, y acepta la política de privacidad.", bad: "Revisa tu correo: no parece válido.", fail: "No se pudo enviar. Prueba otra vez o escríbenos a hola@flyingfree.app.",
+ send: "ENVIAR MENSAJE →", sending: "Enviando…", miss: "Rellena tu nombre, tu correo y el mensaje, y acepta la política de privacidad.", bad: "Revisa tu correo: no parece válido.", fail: "No se pudo enviar. Prueba otra vez o escríbenos a info@flyingfree.app.",
  d1: "¡Mensaje enviado!", d2: "Gracias por escribirnos. Te contestaremos a tu correo lo antes posible.", d3: "VOLVER AL INICIO →" },
 en: { k: "Contact", h: "Get in touch", p: "A question, an idea or something not working? Tell us and we'll reply as soon as we can. Our <a href=\"faq.html\">FAQ</a> might help too.",
  name: "Name", email: "Your email", topic: "Topic", msg: "Message", ok: "I've read the <a href=\"privacidad.html\" target=\"_blank\">privacy policy</a> and agree to my data being used to reply to me.",
  topics: ["Help planning my trip", "A question", "My account or plan", "Payments and invoices", "Something isn't working", "An idea or suggestion", "Agencies and partnerships", "Something else"],
- send: "SEND MESSAGE →", sending: "Sending…", miss: "Fill in your name, email and message, and accept the privacy policy.", bad: "Check your email address: it doesn't look valid.", fail: "Couldn't send it. Try again or email us at hola@flyingfree.app.",
+ send: "SEND MESSAGE →", sending: "Sending…", miss: "Fill in your name, email and message, and accept the privacy policy.", bad: "Check your email address: it doesn't look valid.", fail: "Couldn't send it. Try again or email us at info@flyingfree.app.",
  d1: "Message sent!", d2: "Thanks for writing. We'll reply to your email as soon as we can.", d3: "BACK TO HOME →" } };
 const lang = (window.FFI18N && window.FFI18N.lang) || "es", d = D[lang === "es" ? "es" : "en"];
 document.querySelectorAll("[data-t]").forEach((el) => { el.innerHTML = d[el.dataset.t]; });
@@ -135,7 +135,7 @@ document.title = "FlyingFree · " + d.k;
 <div class="cols">
 <div><b style="font-size:22px">FlyingFree</b><span class="muted">Vuelos baratos con el horario que tú quieres.</span></div>
 <div><b>Producto</b><a href="buscar.html">Vuelos</a><a href="hoteles.html">Hoteles</a><a href="actividades.html">Actividades</a><a href="index.html#precios">Precios</a></div>
-<div><b>Ayuda</b><a href="index.html#faq">Preguntas</a><a href="mailto:hola@flyingfree.app">Contacto</a></div>
+<div><b>Ayuda</b><a href="index.html#faq">Preguntas</a><a href="mailto:info@flyingfree.app">Contacto</a></div>
 <div><b>Legal</b><a href="aviso-legal.html">Aviso legal</a><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a><a href="privacidad.html#cookies">Cookies</a><a href="desistimiento.html">Desistir del contrato</a></div>
 </div>
 <div class="legal">© 2026 FlyingFree</div>

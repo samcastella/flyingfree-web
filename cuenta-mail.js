@@ -4,7 +4,7 @@
 if (window.FFCuentaMail) return; window.FFCuentaMail = true;
 const SB = "https://egeltlddxzzoldhhckho.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnZWx0bGRkeHp6b2xkaGhja2hvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NTAyNTgsImV4cCI6MjExMjEyNjI1OH0.OoqSJcqcclWCVMCIHfbmWVNCkfnp1ce8XnU_QE1cpdU";
-const ADMIN = ["samcastellamunoz@gmail.com", "hola@flyingfree.app"];
+const ADMIN = ["samcastellamunoz@gmail.com", "info@flyingfree.app"];
 const sess = () => { try { return JSON.parse(localStorage.getItem("ff.session") || "null"); } catch { return null; } };
 const uidOf = (t) => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { return null; } };
 async function tok() { try { if (typeof token === "function") { const t = await token(); if (t) return t; } } catch {} return sess()?.access || null; }
