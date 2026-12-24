@@ -24,6 +24,9 @@ const X = {
   "Todas las ciudades usan los filtros del viaje": ["Every city uses the trip filters", "Toutes les villes utilisent les filtres du voyage", "Alle Städte nutzen die Filter der Reise", "Todas as cidades usam os filtros da viagem"],
   " y ": [" and ", " et ", " und ", " e "],
   "Actualizar filtros": ["Update filters", "Mettre à jour les filtres", "Filter aktualisieren", "Atualizar filtros"],
+  "Elegido": ["Chosen", "Choisi", "Gewählt", "Escolhido"],
+  "Ver más hoteles": ["See more hotels", "Voir plus d'hôtels", "Mehr Hotels", "Ver mais hotéis"],
+  "Ver presupuesto": ["See budget", "Voir le budget", "Budget ansehen", "Ver orçamento"],
   "Actualizar hoteles": ["Update hotels", "Mettre à jour les hôtels", "Hotels aktualisieren", "Atualizar hotéis"],
   "Borrar": ["Clear", "Effacer", "Löschen", "Apagar"],
   "Cerrar": ["Close", "Fermer", "Schließen", "Fechar"],
@@ -149,7 +152,7 @@ css.textContent = `#fTog,#fBox{display:none!important}
 .vdlg{border:0;padding:0;background:#fff;color:var(--ink);font-family:inherit;box-shadow:0 30px 80px rgb(11 20 64 / .3)}
 .vdlg::backdrop{background:rgb(11 20 64 / .45)}
 .vdlg .vhd{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:10px;padding:18px 20px 10px;text-align:left}.vdlg .vhd h2{flex:1;min-width:0;margin:0;font-size:22px;letter-spacing:-.02em;text-align:left}
-.vdlg .vx{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink);flex:none}
+.vdlg .vx{margin-left:auto;display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink);flex:none}
 #vfDlg{width:min(460px,100vw);max-width:100vw;height:min(860px,100dvh);max-height:100dvh;border-radius:26px;display:none;flex-direction:column}
 #vfDlg[open]{display:flex}
 #vfDlg .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 10px;scrollbar-width:none}
@@ -251,6 +254,13 @@ function body(s, i) {
   const v = visible(s), h = chosen(s);
   const stale = s.stale ? `<div class="stale">↻ ${esc(g(() => T("Has cambiado algo: estos precios son de antes. Pulsa «Actualizar presupuesto».")))}</div>` : "";
   if (!v.length || !h) return stale + `<div class="empty" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><b>${esc(L("Ningún hotel de {c} cumple estos filtros.", { c: cityN(s) }))}</b>${s.ff ? `<button type="button" class="ghost" data-ffclr="${i}" style="border-color:var(--ink)">${esc(L("Quitar filtros de {c}", { c: cityN(s) }))}</button>` : `<button type="button" class="ghost" data-pf="${i}" style="border-color:var(--ink)">${esc(L("Personalizar filtros"))}</button>`}</div>`;
+  if (stops.length === 1) {
+    const lim = s.lim || 12;
+    return stale + `<div class="vl-n">${esc(L("{a} de {b} hoteles", { a: v.length, b: s.list.length }))}</div><div class="vl">${v.slice(0, lim).map((x) => { const on = x.id === s.selId; return `<div class="vl-o${on ? " sel" : ""}"><button type="button" class="ph" data-dh="${esc(x.id)}" aria-label="${esc(L("Ver detalles"))}" ${x.photo ? `style="background-image:url('${esc(x.photo)}')"` : ""}></button>
+<div class="tx"><button type="button" class="nm" data-dh="${esc(x.id)}">${esc(x.name)}</button><span class="mt">${esc(metaH(x))}</span><button type="button" class="dl" data-dh="${esc(x.id)}">${esc(L("Ver detalles"))} →</button></div>
+<div class="pr"><b>${esc(eur(x.total))}</b><button type="button" data-pick1="${esc(x.id)}" ${on ? "disabled" : ""}>${on ? "✓ " + esc(L("Elegido")) : esc(L("Elegir"))}</button></div></div>`; }).join("")}</div>
+${v.length > lim ? `<button type="button" class="ghost vl-more" data-more1>${esc(L("Ver más hoteles"))} (${v.length - lim})</button>` : ""}`;
+  }
   return stale + `<div class="vs-h"><button type="button" class="ph" data-det="${i}" aria-label="${esc(L("Ver detalles"))}" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></button>
 <div class="tx"><span class="ok">${esc(okLabel(s))}</span><button type="button" class="nm" data-det="${i}">${esc(h.name)}</button><span class="mt">${esc(metaH(h))}</span></div>
 <div class="pr"><b>${esc(eur(h.total))}</b><button type="button" data-chg="${i}">${esc(L("Cambiar"))}</button></div></div>`;
@@ -288,6 +298,15 @@ function newRender() {
   S.querySelectorAll("[data-chg]").forEach((el) => el.onclick = () => openChange(+el.dataset.chg));
   S.querySelectorAll("[data-det]").forEach((el) => el.onclick = () => { const i = +el.dataset.det, s = stops[i], h = chosen(s), [a, b] = stopDates()[i]; if (h) g(() => openHotel(h, { ci: a, co: b, ad, chosen: true, choose: () => {} })); });
   S.querySelectorAll("[data-upd]").forEach((el) => el.onclick = async () => { budgetSaved = false; await searchStop(+el.dataset.upd); window.renderStops(); });
+  if (stops.length === 1) {
+    const s0 = stops[0], [a0, b0] = dates[0], pick = (id) => { s0.selId = id; s0.manual = true; budgetSaved = false; window.renderStops(); };
+    S.querySelectorAll("[data-pick1]").forEach((el) => el.onclick = () => pick(el.dataset.pick1));
+    S.querySelectorAll("[data-dh]").forEach((el) => el.onclick = () => { const h = s0.list?.find((x) => x.id === el.dataset.dh); if (h) g(() => openHotel(h, { ci: a0, co: b0, ad, chosen: h.id === s0.selId, choose: () => pick(h.id) })); });
+    S.querySelector("[data-more1]")?.addEventListener("click", () => { s0.lim = (s0.lim || 12) + 12; window.renderStops(); });
+  }
+  // Barra del vuelo: «Ver presupuesto» lleva al presupuesto completo (con el detalle y «Reservar»)
+  const fb = document.getElementById("flightBar");
+  if (fb && !fb.querySelector(".vpres")) { const bt = document.createElement("button"); bt.type = "button"; bt.className = "vpres"; bt.textContent = L("Ver presupuesto"); bt.onclick = () => document.getElementById("sum")?.scrollIntoView({ behavior: "smooth", block: "start" }); fb.appendChild(bt); }
   $("#addStop")?.addEventListener("click", () => { stops.push({ code: null, nights: 2, list: null, selId: null, f: {} }); g(() => markDirty()); window.renderStops(); S.querySelector(`[data-city="${stops.length - 1}"]`)?.focus(); });
   $("#go2").onclick = () => searchMulti();
   const fillActs = (el) => { const i = +el.dataset.acts; if (el.dataset.done) return; el.dataset.done = 1; window.FFActs.strip(el, cityN(stops[i]), dates[i][0], dates[i][1], true, () => window.renderStops()); };
@@ -317,7 +336,7 @@ function drawFilters() {
   const owners = stops.map((x, i) => (fd.own[i] ? cityN(x) : null)).filter(Boolean);
   const hint = !t ? L("Valen para todas las ciudades que no tengan filtros propios.") : fd.own[t - 1] ? L("{c} tiene filtros propios. Las demás ciudades no cambian.", { c: cn }) : L("{c} usa los filtros del viaje. Si tocas uno, pasan a ser solo para {c}.", { c: cn });
   const keep = d.querySelector(".body")?.scrollTop || 0;
-  d.innerHTML = `<div class="vhd"><h2>${esc(L("Filtros"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+  d.innerHTML = `<div class="vhd"><h2>${esc(L("Filtros"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="tabs" role="tablist">${tabs.map(([k, l, n, own], j) => `<button type="button" role="tab" aria-selected="${j === t}" data-tab="${j}">${esc(l)}${n ? `<i class="${own ? "own" : ""}">${n}</i>` : ""}</button>`).join("")}</div>
 <p class="hint">${esc(hint)}</p>
 <div class="body">
@@ -361,7 +380,7 @@ function openChange(i) {
   let lim = 20;
   const draw = () => {
     const v = visible(s), tot = (s.list || []).length;
-    d.innerHTML = `<div class="vhd"><h2>${esc(L("Elige hotel en {c}", { c: cn }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+    d.innerHTML = `<div class="vhd"><h2>${esc(L("Elige hotel en {c}", { c: cn }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="tl"><span>${esc(L("{a} de {b} hoteles", { a: v.length, b: tot }))}</span><button type="button" class="vs-pf${s.ff ? " own" : ""}" data-pf style="flex:none">${SVG_F}${esc(L("Personalizar filtros"))}</button>
 <label class="vs-sort"><span style="position:absolute;left:-9999px">${esc(L("Ordenar hoteles de {c}", { c: cn }))}</span><select data-sort>${[["price", "Más barato"], ["score", "Mejor valoración"], ["km", "Más céntrico"]].map(([k, l]) => `<option value="${k}" ${(s.sort || "price") === k ? "selected" : ""}>${esc(L(l))}</option>`).join("")}</select>${SVG_D}</label></div>
 <div class="body">${v.slice(0, lim).map((h) => `<div class="opt${h.id === s.selId ? " sel" : ""}"><div class="ph" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></div>
@@ -393,7 +412,7 @@ function openDates(i) {
     const end = H.addDays(start, n), keep = d.querySelector(".cal")?.scrollTop;
     const months = []; { const m = new Date(start.slice(0, 7) + "-01T12:00:00Z"); for (let k = 0; k < 4; k++) months.push(new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + k, 1, 12))); }
     const day = (y, mo, dd) => `${y}-${String(mo + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-    d.innerHTML = `<div class="vhd"><h2>${esc(L("Fechas en {c}", { c: cityN(s) || L("Ciudad") }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+    d.innerHTML = `<div class="vhd"><h2>${esc(L("Fechas en {c}", { c: cityN(s) || L("Ciudad") }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="info">${SVG_C}<span>${esc(first ? L("El viaje empieza el {d}. Toca otro día para cambiarlo.", { d: fmtL(start) }) : L("Llegas el {d}, al salir de {p}. Solo eliges cuántas noches.", { d: fmtL(start), p: prev }))}</span></div>
 <div class="step"><button type="button" data-n="-1" aria-label="${esc(L("Una noche menos"))}" ${n <= 1 ? "disabled" : ""}>−</button><div><b>${n}</b><span>${esc(L(n === 1 ? "noche" : "noches"))}</span></div><button type="button" class="p" data-n="1" aria-label="${esc(L("Una noche más"))}" ${n >= 30 ? "disabled" : ""}>+</button></div>
 <div class="wk">${(col === -1 ? "LMXJVSD" : col === 2 ? "MDMDFSS" : "MTWTFSS").split("").map((x) => `<span>${x}</span>`).join("")}</div>
@@ -449,15 +468,28 @@ pxCss.textContent += `
 @media(max-width:760px){input,select,textarea{font-size:16px!important}
 .hres .card>.row:first-child{display:grid!important;grid-template-columns:auto auto 1fr;align-items:center;gap:8px}.hres .card>.row:first-child>div:first-child{grid-column:1/-1}
 .hres .vseg{display:none!important}
-.hres .hfbtn,.hres .hmapbtn{width:46px;height:46px;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;font-size:0!important;position:relative}
+.hres .hfbtn,.hres .hmapbtn{width:46px;height:46px;min-height:0!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center;justify-content:center;font-size:0!important;position:relative}
 .hres .hfbtn svg,.hres .hmapbtn svg{width:20px;height:20px}.hres #hFilN{position:absolute;top:-4px;right:-4px;font-size:11px;font-weight:800;background:#6b4fd8;color:#fff;border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}.hres #hFilN:empty{display:none}
-.hres label.f:has(#hSort){justify-self:end;position:relative;display:flex!important;flex-direction:row!important;align-items:center;gap:6px;min-height:46px;padding:0 16px!important;border-radius:999px!important;font-size:0!important;color:var(--ink)}
-.hres label.f:has(#hSort)::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4'/%3E%3C/svg%3E") center/contain no-repeat}
-.hres label.f:has(#hSort)::after{content:attr(data-l);font-size:15px;font-weight:700}
-.hres #hSort{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.hres label.f:has(#hSort){display:none!important}.hres .ffsort{grid-column:3}
 #hDlg{width:100vw!important;max-width:100vw!important;height:100dvh;max-height:100dvh!important;margin:0;border-radius:0!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .vs-acts .ah h3{display:none}#hDlg .hd-price{flex:1 1 100%!important}#hDlg .hd-x{position:sticky!important;top:12px;right:auto;align-self:flex-end;margin:12px 12px -56px 0;box-shadow:0 4px 14px rgb(11 20 64 / .18)}}
 html:has(dialog[open]){overflow:hidden}
+.vl-n{font-size:13px;color:var(--muted)}.vl{display:flex;flex-direction:column;gap:10px}
+.vl-o{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:10px;background:#fff}.vl-o.sel{border-color:#D45BF0;background:#FBF8FF}
+.vl-o .ph{flex:none;width:72px;height:72px;border-radius:14px;background:#E6E1FF center/cover no-repeat;border:0;padding:0;cursor:pointer}
+.vl-o .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vl-o .nm{font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:left;border:0;background:none;padding:0;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vl-o .mt{font-size:12.5px;color:var(--muted)}.vl-o .dl{align-self:flex-start;border:0;background:none;padding:2px 0;color:#6b4fd8;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.vl-o .pr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}.vl-o .pr b{font-size:17px}
+.vl-o .pr button{border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 16px;cursor:pointer}.vl-o .pr button[disabled]{background:#16805A;cursor:default}
+.vl-more{align-self:center}
+#flightBar .vpres{border:0!important;background:#fff!important;color:#0B1440!important;font-weight:800!important;border-radius:999px;padding:10px 18px!important}
+#hFl{display:none!important}
+.hres .hfbtn,.hres .hmapbtn{line-height:0!important}.hres .hfbtn svg,.hres .hmapbtn svg{display:block;margin:0!important}.hres .hfbtn .t{display:none}
+.hres .hmapbtn{gap:0!important}
+.ffsort{position:relative;justify-self:end}.ffsort>button{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
+.ffsort ul{position:absolute;right:0;top:calc(100% + 6px);z-index:30;list-style:none;margin:0;padding:6px;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgb(11 20 64 / .2);border:1px solid #ece9fb;min-width:210px}
+.ffsort li button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:12px 12px;border-radius:12px;cursor:pointer}.ffsort li button[aria-checked=true]{background:#F1EFFF;color:#6b4fd8;font-weight:800}
+
 `;
 document.head.appendChild(pxCss);
 const FIL_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
@@ -465,8 +497,18 @@ const SORT_L = { es: "Ordenar por…", en: "Sort by…", fr: "Trier par…", de:
 function resBar() {
   const b = document.getElementById("hFilBtn");
   if (b && !b.dataset.ic) { const n = b.querySelector("#hFilN"); b.dataset.ic = "1"; b.setAttribute("aria-label", b.textContent.replace("☰", "").trim()); b.innerHTML = FIL_IC + `<span class="t">${esc(b.getAttribute("aria-label"))}</span>`; if (n) b.appendChild(n); }
+  const fn = document.getElementById("hFilN"); if (fn && /^\(\d+\)$/.test(fn.textContent)) fn.textContent = fn.textContent.slice(1, -1);
   const m = document.querySelector(".hres .hmapbtn"); if (m && !m.getAttribute("aria-label")) m.setAttribute("aria-label", m.textContent.trim());
-  const so = document.getElementById("hSort"); if (so) so.closest("label")?.setAttribute("data-l", SORT_L);
+  const so = document.getElementById("hSort"), lab = so?.closest("label");
+  if (so && lab && !lab.dataset.dd && mob()) {
+    lab.dataset.dd = "1"; lab.style.display = "none";
+    const w = document.createElement("div"); w.className = "ffsort";
+    const draw = (open) => { w.innerHTML = `<button type="button" aria-expanded="${open}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>${esc(SORT_L)}</button>${open ? `<ul role="menu">${[...so.options].map((o) => `<li><button type="button" role="menuitemradio" aria-checked="${o.value === so.value}" data-v="${esc(o.value)}">${o.value === so.value ? "✓ " : ""}${esc(o.textContent)}</button></li>`).join("")}</ul>` : ""}`;
+      w.firstChild.onclick = (e) => { e.stopPropagation(); draw(!open); };
+      w.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { so.value = b.dataset.v; so.dispatchEvent(new Event("change", { bubbles: true })); draw(false); }); };
+    draw(false); lab.after(w);
+    document.addEventListener("click", (e) => { if (w.isConnected && !w.contains(e.target) && w.querySelector("ul")) draw(false); });
+  }
 }
 const o1 = document.getElementById("out1"); if (o1) new MutationObserver(resBar).observe(o1, { childList: true, subtree: true });
 const ageTxt = (y) => y === 0 ? PL[10] : y === 1 ? PL[11] : PL[9].replace("{n}", y);
@@ -490,7 +532,7 @@ function peopleField(adSel, rmId, kdId) {
     const draw = () => {
       const maxA = Math.min(40, st.r * 4), minA = st.r;
       const row = (key, t, sub, v, min, max) => `<div class="rw"><div><b>${esc(t)}</b><span>${esc(sub)}</span></div><button type="button" data-k="${key}" data-d="-1" ${v <= min ? "disabled" : ""} aria-label="−">−</button><output>${v}</output><button type="button" data-k="${key}" data-d="1" ${v >= max ? "disabled" : ""} aria-label="+">+</button></div>`;
-      d.innerHTML = `<div class="vhd"><h2>${esc(PL[0])}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+      d.innerHTML = `<div class="vhd"><h2>${esc(PL[0])}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="bd">${row("a", PL[1], PL[4], st.a, minA, maxA)}${row("k", PL[2], PL[5], st.k.length, 0, 6)}${st.k.length ? `<div class="ag">${st.k.map((y, i) => `<label>${esc(PL[6].replace("{n}", i + 1))}<select data-age="${i}">${Array.from({ length: 18 }, (_, n) => `<option value="${n}" ${n === y ? "selected" : ""}>${esc(ageTxt(n))}</option>`).join("")}</select></label>`).join("")}<p>${esc(PL[12])}</p></div>` : ""}${row("r", PL[3], "", st.r, 1, 10)}</div>
 <div class="ft"><button type="button" data-ok>${esc(PL[7])}</button></div>`;
       d.querySelector("[data-close]").onclick = () => d.close();

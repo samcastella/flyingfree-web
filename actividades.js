@@ -325,7 +325,7 @@ if (qs.get("q")) { inp.value = qs.get("q"); if (+qs.get("d")) st.dest = { id: +q
   css.textContent = `input,select,textarea{font-size:16px!important}.adates{cursor:pointer;text-align:left;font:inherit;background:#fff}.adates b{display:block;font-size:16px;font-weight:700;color:var(--ink);min-height:26px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acDlg{border:0;padding:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;background:#fff;color:var(--ink);display:none;flex-direction:column;font-family:inherit}#acDlg[open]{display:flex}#acDlg::backdrop{background:rgb(11 20 64 / .45)}
 #acDlg .h{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 8px}#acDlg .h div{flex:1}#acDlg .h b{display:block;font-size:22px}#acDlg .h span{font-size:13px;color:var(--muted)}
-#acDlg .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink)}
+#acDlg .x{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink)}
 #acDlg .sum{margin:0 20px 8px;padding:10px 14px;border-radius:16px;background:#F1EFFF;font-weight:700;font-size:15px}
 #acDlg .wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:0 20px 8px;border-bottom:1px solid var(--line)}
 #acDlg .cal{flex:1;min-height:0;overflow:auto;padding:8px 20px;display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
@@ -358,7 +358,7 @@ if (qs.get("q")) { inp.value = qs.get("q"); if (+qs.get("d")) st.dest = { id: +q
           cells += `<div class="d ${c}"><button type="button" data-day="${x}" ${x < min ? "disabled" : ""}>${i}</button></div>`; }
         months += `<div class="mo"><b>${((t) => t.charAt(0).toUpperCase() + t.slice(1))(new Intl.DateTimeFormat(loc, { month: "long", year: "numeric", timeZone: "UTC" }).format(f))}</b><div class="gr">${cells}</div></div>`;
       }
-      d.innerHTML = `<div class="h"><div><b>${W[2]}</b><span>${W[3]}</span></div><button type="button" class="x" data-x aria-label="×">×</button></div>
+      d.innerHTML = `<div class="h"><div><b>${W[2]}</b><span>${W[3]}</span></div><button type="button" class="x" data-x aria-label="×"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="sum">${a ? `${day(a)}${b && b !== a ? ` → ${day(b)}` : ""}` : W[1]}</div><div class="wk">${wd.map((x) => `<span>${x}</span>`).join("")}</div>
 <div class="cal">${months}</div><div class="ft"><button type="button" class="clr" data-c>${W[4]}</button><button type="button" class="ok" data-ok>${W[5]}</button></div>`;
       const cal = d.querySelector(".cal");

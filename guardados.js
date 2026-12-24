@@ -152,7 +152,7 @@ function openAct(code) {
     const itin = d?.itinerary?.items?.length ? d.itinerary.items.map((y, i) => `<li><b>${i + 1}.</b> ${esc(y.text)}${y.minutes ? ` <span class="muted">· ${esc(durTxt(y.minutes))}</span>` : ""}</li>`).join("")
       : (d?.itinerary?.days || []).map((y) => `<li><b>${esc(y.title)}</b>${y.items.length ? "<br>" + y.items.map(esc).join("<br>") : ""}</li>`).join("");
     dlg.innerHTML = `<div class="ad">
-<button type="button" class="ad-x" aria-label="${esc(T("Cerrar"))}">×</button>
+<button type="button" class="ad-x" aria-label="${esc(T("Cerrar"))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 ${imgs.length ? `<div class="ad-gal"><img class="ad-main" src="${esc(imgs[0])}" alt="">${imgs.length > 1 ? `<div class="ad-th">${imgs.map((u, k) => `<button type="button" data-im="${k}"${k ? "" : ' class="on"'}><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}</div>` : ""}
 <div class="ad-body">
 <div class="ad-top"><div style="flex:1 1 300px;display:flex;flex-direction:column;gap:6px">
@@ -197,7 +197,7 @@ const css = `.ffsave{display:inline-flex;align-items:center;justify-content:cent
 #ffToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#1d1640;color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:9999}
 #ffToast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#ffToast a{color:#c9b8ff;font-weight:700;text-decoration:none}
 #actDlg{border:0;border-radius:24px;padding:0;width:min(760px,94vw);max-height:92vh}#actDlg::backdrop{background:rgba(20,10,60,.45)}
-.ad{position:relative;display:flex;flex-direction:column}.ad-x{position:absolute;top:12px;right:12px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:#fff;font-size:22px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.ad{position:relative;display:flex;flex-direction:column}.ad-x{position:absolute;top:12px;right:12px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;padding:0;color:#0B1440;background:#fff;font-size:22px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .ad-gal{display:flex;flex-direction:column;gap:6px}.ad-main{width:100%;height:clamp(220px,40vh,380px);object-fit:cover}
 .ad-th{display:flex;gap:6px;overflow-x:auto;padding:0 14px}.ad-th button{border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;flex:none}.ad-th button.on{border-color:#6b4fd8}.ad-th img{width:72px;height:52px;object-fit:cover;border-radius:8px;display:block}
 .ad-body{padding:18px 22px 24px;display:flex;flex-direction:column;gap:16px}.ad-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}

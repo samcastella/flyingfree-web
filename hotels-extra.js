@@ -43,11 +43,11 @@ document.addEventListener("click", (e) => {
       }
     } else return;
     if (!f || !(f.price > 0)) return;
-    // Una ciudad con vuelo: se abre la lista completa de hoteles de esa ciudad (con el vuelo sumado arriba)
+    // Una ciudad con vuelo: se abre como el planificador con la lista de hoteles para elegir y el presupuesto del viaje con el vuelo
     if (u.searchParams.get("city") && u.searchParams.get("in") && u.searchParams.get("out")) {
       const ci = u.searchParams.get("in"), co = u.searchParams.get("out");
       const n = Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
-      if (false && n > 0 && n <= 30) { u.searchParams.set("modo", "varias"); u.searchParams.set("start", ci); u.searchParams.set("ruta", `${u.searchParams.get("city")}:${n}`); ["city", "in", "out"].forEach((k) => u.searchParams.delete(k)); }
+      if (n > 0 && n <= 30) { u.searchParams.set("modo", "varias"); u.searchParams.set("start", ci); u.searchParams.set("ruta", `${u.searchParams.get("city")}:${n}`); ["city", "in", "out"].forEach((k) => u.searchParams.delete(k)); }
     }
     u.searchParams.set("vuelo", btoa(unescape(encodeURIComponent(JSON.stringify(f)))));
     try { const sx = sessionStorage.getItem("ff.tripStars"); if (sx && !u.searchParams.has("estrellas")) u.searchParams.set("estrellas", sx); } catch {}

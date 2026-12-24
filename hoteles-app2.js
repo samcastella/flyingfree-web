@@ -197,7 +197,7 @@ if (dlg.open) draw();
 async function searchStop(i) {
 const s = stops[i], [a, b] = stopDates()[i], ad = +$("#mAdults").value;
 s.loading = true; s.err = null; renderStops();
-try { const r = await H.search({ ...H.params(s.code, a, b, ad, effF(s)), ...(stops.length === 1 ? { all: true } : {}) }); s.list = r.hotels || []; if (!s.list.some((x) => x.id === s.selId)) s.selId = s.list[0]?.id ?? null; s.stale = false; }
+try { const r = await H.search({ ...H.params(s.code, a, b, ad, effF(s)), all: true }); s.list = r.hotels || []; if (!s.list.some((x) => x.id === s.selId)) s.selId = s.list[0]?.id ?? null; s.stale = false; }
 catch (e) { s.err = e; s.list = null; }
 s.loading = false;
 }
