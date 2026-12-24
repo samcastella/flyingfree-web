@@ -1,0 +1,417 @@
+// FlyingFree · Hoteles en varias ciudades (rediseño dic 2026)
+// - Una tarjeta corta por parada: ciudad, fechas con noches, «Personalizar filtros» + ordenar, y el hotel elegido.
+// - Los filtros son siempre la misma ventana (la de «Una ciudad»), con pestañas «Los del viaje» y una por ciudad,
+//   y «Actualizar filtros» abajo para aplicar todo de una vez. Se filtra en el navegador sobre la lista de cada ciudad.
+// - En el móvil, las fechas de cada parada se eligen en un calendario con scroll (sin fechas flexibles).
+(function () {
+if (window.FFVarias) return; window.FFVarias = true;
+const H = window.FFHotels;
+if (!H || !document.getElementById("stops")) return;
+const g = (f) => { try { return f(); } catch { return undefined; } };
+if (g(() => typeof stops) !== "object" || g(() => typeof renderStops) !== "function") return;
+const $ = (s) => document.querySelector(s), esc = H.esc, eur = H.eur;
+const col = ["en", "fr", "de", "pt"].indexOf(H.I?.lang || (window.FFI18N || {}).lang);
+const X = {
+  "Personalizar filtros": ["Customise filters", "Personnaliser les filtres", "Filter anpassen", "Personalizar filtros"],
+  "Filtros del viaje": ["Trip filters", "Filtres du voyage", "Filter der Reise", "Filtros da viagem"],
+  "todas las ciudades": ["all cities", "toutes les villes", "alle Städte", "todas as cidades"],
+  "Filtros": ["Filters", "Filtres", "Filter", "Filtros"],
+  "Los del viaje": ["Whole trip", "Tout le voyage", "Ganze Reise", "Da viagem"],
+  "Valen para todas las ciudades que no tengan filtros propios.": ["They apply to every city without its own filters.", "Ils valent pour toutes les villes sans filtres propres.", "Sie gelten für alle Städte ohne eigene Filter.", "Valem para todas as cidades sem filtros próprios."],
+  "{c} tiene filtros propios. Las demás ciudades no cambian.": ["{c} has its own filters. The other cities don't change.", "{c} a ses propres filtres. Les autres villes ne changent pas.", "{c} hat eigene Filter. Die anderen Städte ändern sich nicht.", "{c} tem filtros próprios. As outras cidades não mudam."],
+  "{c} usa los filtros del viaje. Si tocas uno, pasan a ser solo para {c}.": ["{c} uses the trip filters. Change one and they become {c}'s own.", "{c} utilise les filtres du voyage. Si vous en modifiez un, ils deviennent propres à {c}.", "{c} nutzt die Filter der Reise. Änderst du einen, gelten sie nur für {c}.", "{c} usa os filtros da viagem. Se mudar um, passam a ser só de {c}."],
+  "Filtros propios en {c} · el resto, los del viaje": ["Own filters in {c} · the rest use the trip filters", "Filtres propres à {c} · le reste, ceux du voyage", "Eigene Filter in {c} · der Rest nutzt die Reisefilter", "Filtros próprios em {c} · o resto, os da viagem"],
+  "Todas las ciudades usan los filtros del viaje": ["Every city uses the trip filters", "Toutes les villes utilisent les filtres du voyage", "Alle Städte nutzen die Filter der Reise", "Todas as cidades usam os filtros da viagem"],
+  " y ": [" and ", " et ", " und ", " e "],
+  "Actualizar filtros": ["Update filters", "Mettre à jour les filtres", "Filter aktualisieren", "Atualizar filtros"],
+  "Borrar": ["Clear", "Effacer", "Löschen", "Apagar"],
+  "Cerrar": ["Close", "Fermer", "Schließen", "Fechar"],
+  "Nombre del hotel": ["Hotel name", "Nom de l’hôtel", "Hotelname", "Nome do hotel"],
+  "Buscar por nombre": ["Search by name", "Chercher par nom", "Nach Name suchen", "Pesquisar pelo nome"],
+  "Tu presupuesto (por noche)": ["Your budget (per night)", "Votre budget (par nuit)", "Dein Budget (pro Nacht)", "O seu orçamento (por noite)"],
+  "Menos de {b}": ["Under {b}", "Moins de {b}", "Unter {b}", "Menos de {b}"],
+  "Más de {a}": ["Over {a}", "Plus de {a}", "Über {a}", "Mais de {a}"],
+  "Estrellas": ["Stars", "Étoiles", "Sterne", "Estrelas"],
+  "{n} estrellas": ["{n} stars", "{n} étoiles", "{n} Sterne", "{n} estrelas"],
+  "Nota de los huéspedes": ["Guest rating", "Note des clients", "Gästebewertung", "Nota dos hóspedes"],
+  "Fantástico: 9 o más": ["Wonderful: 9+", "Exceptionnel : 9+", "Hervorragend: 9+", "Fantástico: 9 ou mais"],
+  "Muy bien: 8 o más": ["Very good: 8+", "Très bien : 8+", "Sehr gut: 8+", "Muito bom: 8 ou mais"],
+  "Bien: 7 o más": ["Good: 7+", "Bien : 7+", "Gut: 7+", "Bom: 7 ou mais"],
+  "Aceptable: 6 o más": ["Pleasant: 6+", "Agréable : 6+", "Angenehm: 6+", "Aceitável: 6 ou mais"],
+  "Distancia al centro": ["Distance from centre", "Distance du centre", "Entfernung zum Zentrum", "Distância ao centro"],
+  "Menos de {n} km": ["Under {n} km", "Moins de {n} km", "Unter {n} km", "Menos de {n} km"],
+  "Comidas y cancelación": ["Meals and cancellation", "Repas et annulation", "Verpflegung und Stornierung", "Refeições e cancelamento"],
+  "Desayuno incluido": ["Breakfast included", "Petit-déjeuner inclus", "Frühstück inklusive", "Pequeno-almoço incluído"],
+  "Cancelación gratis": ["Free cancellation", "Annulation gratuite", "Kostenlose Stornierung", "Cancelamento grátis"],
+  "Servicios": ["Facilities", "Équipements", "Ausstattung", "Serviços"],
+  "Admite mascotas": ["Pets allowed", "Animaux acceptés", "Haustiere erlaubt", "Aceita animais"], "Piscina": ["Swimming pool", "Piscine", "Pool", "Piscina"], "Parking": ["Parking", "Parking", "Parkplatz", "Estacionamento"], "Wifi": ["Wi‑Fi", "Wi‑Fi", "WLAN", "Wi‑Fi"], "Aire acondicionado": ["Air conditioning", "Climatisation", "Klimaanlage", "Ar condicionado"], "Gimnasio": ["Gym", "Salle de sport", "Fitnessraum", "Ginásio"], "Spa o sauna": ["Spa or sauna", "Spa ou sauna", "Spa oder Sauna", "Spa ou sauna"], "Restaurante": ["Restaurant", "Restaurant", "Restaurant", "Restaurante"], "Cerca de la playa": ["Near the beach", "Près de la plage", "Strandnah", "Perto da praia"], "Habitaciones familiares": ["Family rooms", "Chambres familiales", "Familienzimmer", "Quartos familiares"], "Traslado al aeropuerto": ["Airport shuttle", "Navette aéroport", "Flughafentransfer", "Transfer do aeroporto"],
+  "Más barato": ["Cheapest", "Le moins cher", "Am günstigsten", "Mais barato"], "Mejor valoración": ["Best rated", "Mieux noté", "Beste Bewertung", "Melhor avaliação"], "Más céntrico": ["Most central", "Le plus central", "Am zentralsten", "Mais central"],
+  "Ordenar hoteles de {c}": ["Sort hotels in {c}", "Trier les hôtels de {c}", "Hotels in {c} sortieren", "Ordenar hotéis de {c}"],
+  "✓ Elegido · el más barato": ["✓ Chosen · the cheapest", "✓ Choisi · le moins cher", "✓ Gewählt · das günstigste", "✓ Escolhido · o mais barato"],
+  "✓ Elegido · el mejor valorado": ["✓ Chosen · the best rated", "✓ Choisi · le mieux noté", "✓ Gewählt · das bestbewertete", "✓ Escolhido · o mais bem avaliado"],
+  "✓ Elegido · el más céntrico": ["✓ Chosen · the most central", "✓ Choisi · le plus central", "✓ Gewählt · das zentralste", "✓ Escolhido · o mais central"],
+  "✓ Elegido por ti": ["✓ Your choice", "✓ Votre choix", "✓ Deine Wahl", "✓ Escolhido por si"],
+  "Qué hacer en {c}": ["Things to do in {c}", "Que faire à {c}", "Was man in {c} machen kann", "O que fazer em {c}"],
+  "Cambiar": ["Change", "Changer", "Ändern", "Mudar"], "Elegir": ["Choose", "Choisir", "Wählen", "Escolher"], "Ver detalles": ["Details", "Détails", "Details", "Detalhes"],
+  "Elige hotel en {c}": ["Choose a hotel in {c}", "Choisissez un hôtel à {c}", "Wähle ein Hotel in {c}", "Escolha hotel em {c}"],
+  "{a} de {b} hoteles": ["{a} of {b} hotels", "{a} sur {b} hôtels", "{a} von {b} Hotels", "{a} de {b} hotéis"],
+  "Ningún hotel de {c} cumple estos filtros.": ["No hotel in {c} matches these filters.", "Aucun hôtel à {c} ne correspond à ces filtres.", "Kein Hotel in {c} passt zu diesen Filtern.", "Nenhum hotel em {c} cumpre estes filtros."],
+  "Quitar filtros de {c}": ["Clear filters for {c}", "Retirer les filtres de {c}", "Filter für {c} entfernen", "Tirar filtros de {c}"],
+  "Ciudad": ["City", "Ville", "Stadt", "Cidade"], "Quitar ciudad": ["Remove city", "Retirer la ville", "Stadt entfernen", "Remover cidade"],
+  "+ Añadir ciudad": ["+ Add city", "+ Ajouter une ville", "+ Stadt hinzufügen", "+ Adicionar cidade"],
+  "1 noche": ["1 night", "1 nuit", "1 Nacht", "1 noite"], "{n} noches": ["{n} nights", "{n} nuits", "{n} Nächte", "{n} noites"],
+  "noche": ["night", "nuit", "Nacht", "noite"], "noches": ["nights", "nuits", "Nächte", "noites"],
+  "Fechas en {c}": ["Dates in {c}", "Dates à {c}", "Daten in {c}", "Datas em {c}"],
+  "Llegas el {d}, al salir de {p}. Solo eliges cuántas noches.": ["You arrive on {d}, after leaving {p}. Just choose how many nights.", "Vous arrivez le {d}, en quittant {p}. Choisissez juste le nombre de nuits.", "Du kommst am {d} an, wenn du {p} verlässt. Wähle nur die Nächte.", "Chega a {d}, ao sair de {p}. Só escolhe quantas noites."],
+  "El viaje empieza el {d}. Toca otro día para cambiarlo.": ["The trip starts on {d}. Tap another day to change it.", "Le voyage commence le {d}. Touchez un autre jour pour le changer.", "Die Reise beginnt am {d}. Tippe auf einen anderen Tag, um ihn zu ändern.", "A viagem começa a {d}. Toque noutro dia para mudar."],
+  "Sales el": ["You leave on", "Départ le", "Abreise am", "Sai a"], "Listo": ["Done", "OK", "Fertig", "Pronto"],
+  "Una noche menos": ["One night fewer", "Une nuit de moins", "Eine Nacht weniger", "Uma noite a menos"], "Una noche más": ["One more night", "Une nuit de plus", "Eine Nacht mehr", "Mais uma noite"],
+};
+const L = (s, v) => String(col >= 0 && X[s] ? X[s][col] : (X[s] ? s : (g(() => T(s, v)) ?? s))).replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? "");
+const mob = () => matchMedia("(max-width: 760px)").matches;
+const cityN = (s) => H.cityByCode(s?.code)?.n ?? "";
+
+// ---------- Filtros (mismo modelo que «Una ciudad») ----------
+const PR = [[0, 50], [50, 100], [100, 150], [150, 200], [200, 300], [300, Infinity]];
+const SC = [[9, "Fantástico: 9 o más"], [8, "Muy bien: 8 o más"], [7, "Bien: 7 o más"], [6, "Aceptable: 6 o más"]];
+const KM = [1, 3, 5], ST = [5, 4, 3, 2];
+const AM = [["pets", "Admite mascotas"], ["pool", "Piscina"], ["parking", "Parking"], ["wifi", "Wifi"], ["ac", "Aire acondicionado"], ["gym", "Gimnasio"], ["spa", "Spa o sauna"], ["restaurant", "Restaurante"], ["beach", "Cerca de la playa"], ["family", "Habitaciones familiares"], ["shuttle", "Traslado al aeropuerto"]];
+const BF = /breakfast|desayuno|half board|full board|all.?inclusive|media pensi|pensi[oó]n completa|todo inclu|bed and breakfast|petit|frühstück/i;
+const norm = (x) => String(x || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const blank = () => ({ q: "", price: [], stars: [], score: 0, km: 0, bf: false, free: false, amen: [] });
+const clone = (f) => JSON.parse(JSON.stringify(f));
+const P = {
+  q: (h, f) => !f.q || norm(h.name).includes(norm(f.q)),
+  price: (h, f) => !f.price.length || f.price.some((i) => h.pricePerNight >= PR[i][0] && h.pricePerNight < PR[i][1]),
+  stars: (h, f) => !f.stars.length || f.stars.includes(Math.round(h.stars || 0)),
+  score: (h, f) => !f.score || (h.score || 0) >= f.score,
+  km: (h, f) => !f.km || (h.km != null && h.km < f.km),
+  bf: (h, f) => !f.bf || BF.test(h.board || ""),
+  free: (h, f) => !f.free || h.refundable === true,
+  amen: (h, f) => !f.amen.length || f.amen.every((a) => (h.amen || []).includes(a)),
+};
+const pass = (h, f, skip) => Object.keys(P).every((k) => k === skip || P[k](h, f));
+const nF = (f) => (f.q ? 1 : 0) + f.price.length + f.stars.length + (f.score ? 1 : 0) + (f.km ? 1 : 0) + (f.bf ? 1 : 0) + (f.free ? 1 : 0) + f.amen.length;
+let TF = blank();
+const eff = (s) => s.ff || TF;
+const SORT = { price: (a, b) => a.total - b.total, score: (a, b) => (b.score || 0) - (a.score || 0) || a.total - b.total, km: (a, b) => (a.km ?? 99) - (b.km ?? 99) || a.total - b.total };
+const visible = (s) => (s.list || []).filter((h) => pass(h, eff(s))).sort(SORT[s.sort] || SORT.price);
+/** El hotel elegido: el que escogió la persona si sigue cumpliendo los filtros; si no, el primero según el orden */
+function ensureSel() {
+  for (const s of stops) {
+    if (!s.list) continue;
+    const v = visible(s);
+    if (s.manual && v.some((h) => h.id === s.selId)) continue;
+    s.manual = false; s.selId = v[0]?.id ?? null;
+  }
+}
+const chosen = (s) => s.list?.find((h) => h.id === s.selId) || null;
+
+// Los filtros del servidor quedan sin límite: se filtra aquí, sobre la lista completa de cada ciudad
+function neutral() {
+  for (const id of ["#fPrice", "#fStars", "#fScore", "#fKm"]) { const el = $(id); if (el) el.value = ""; }
+  for (const s of stops) s.f = {};
+}
+
+// ---------- Estilos ----------
+const css = document.createElement("style");
+css.textContent = `#fTog,#fBox{display:none!important}
+#tripF{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:0 16px;min-height:52px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;width:100%;box-sizing:border-box}
+#tripF .n{background:#D45BF0;color:#fff;font-size:12px;font-weight:800;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 6px}
+#tripF .m{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
+.vs{background:#fff;border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.vs-top{display:flex;align-items:center;gap:10px}
+.vs-num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.vs-city{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:20px;font-weight:800;color:var(--ink);min-height:44px;padding:0;outline:0}
+.vs-city::placeholder{color:#9aa0b8;font-weight:700}
+.vs-x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.vs-dates{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;min-height:52px;background:#fff;font:inherit;color:var(--ink);cursor:pointer;width:100%;box-sizing:border-box;text-align:left}
+.vs-dates b{font-size:15px}.vs-dates .pill{margin-left:auto;background:#F1EFFF;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
+.vs-row{display:flex;align-items:center;gap:10px}
+.vs-pf{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#6b4fd8;cursor:pointer;padding:0;text-align:left}
+.vs-pf.own{background:#FBF3FE;color:var(--ink);border-radius:14px;padding:0 12px}.vs-pf.own i{font-style:normal;color:#8a2aa3;font-weight:600;font-size:13px}
+.vs-sort{flex:none;position:relative;display:flex;align-items:center}
+.vs-sort select{appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;min-height:40px;padding:0 32px 0 14px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer}
+.vs-sort svg{position:absolute;right:12px;pointer-events:none}
+.vs-h{display:flex;gap:12px;align-items:center;background:#F8F7FF;border-radius:18px;padding:10px}
+.vs-h .ph{flex:none;width:64px;height:64px;border-radius:14px;background:#E6E1FF center/cover no-repeat;cursor:pointer;border:0;padding:0}
+.vs-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vs-h .ok{font-size:12px;font-weight:700;color:#16805A}
+.vs-h .nm{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;padding:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer}
+.vs-h .mt{font-size:13px;color:var(--muted)}
+.vs-h .pr{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.vs-h .pr b{font-size:17px}.vs-h .pr button{border:0;background:none;color:#6b4fd8;font:inherit;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
+.vs .stale{font-size:14px}
+.vs-acts summary{cursor:pointer;font-size:14px;font-weight:700;color:#6b4fd8;min-height:40px;display:flex;align-items:center;list-style:none}.vs-acts summary::-webkit-details-marker{display:none}.vs-acts summary::after{content:"›";margin-left:6px;transition:transform .2s}.vs-acts[open] summary::after{transform:rotate(90deg)}
+.vs-add{border:1.5px dashed #b9aef0;background:transparent;border-radius:20px;min-height:52px;font:inherit;font-size:15px;font-weight:700;color:#6b4fd8;cursor:pointer;width:100%}
+#stops{display:flex;flex-direction:column;gap:12px}
+.vdlg{border:0;padding:0;background:#fff;color:var(--ink);font-family:inherit;box-shadow:0 30px 80px rgb(11 20 64 / .3)}
+.vdlg::backdrop{background:rgb(11 20 64 / .45)}
+.vdlg .vhd{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;gap:10px;padding:18px 20px 10px;text-align:left}.vdlg .vhd h2{flex:1;min-width:0;margin:0;font-size:22px;letter-spacing:-.02em;text-align:left}
+.vdlg .vx{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer;color:var(--ink);flex:none}
+#vfDlg{width:min(460px,100vw);max-width:100vw;height:min(860px,100dvh);max-height:100dvh;border-radius:26px;display:none;flex-direction:column}
+#vfDlg[open]{display:flex}
+#vfDlg .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 10px;scrollbar-width:none}
+#vfDlg .tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
+#vfDlg .tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#vfDlg .tabs i{font-style:normal;min-width:20px;height:20px;border-radius:999px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;padding:0 6px;background:#F1EFFF;color:var(--ink)}
+#vfDlg .tabs i.own{background:#D45BF0;color:#fff}
+#vfDlg .hint{margin:0;padding:0 20px 12px;font-size:13px;line-height:1.45;color:var(--muted);border-bottom:1px solid var(--line)}
+#vfDlg .body{flex:1;min-height:0;overflow:auto;padding:0 20px}
+#vfDlg .fg{display:flex;flex-direction:column;gap:2px;padding:14px 0;border-bottom:1px solid var(--line)}#vfDlg .fg>b{font-size:16px;margin-bottom:6px}
+#vfDlg label.fo{display:flex;align-items:center;gap:12px;min-height:40px;font-size:15.5px;cursor:pointer}
+#vfDlg label.fo input{width:20px;height:20px;margin:0;accent-color:#D45BF0;flex:none}#vfDlg label.fo span{flex:1}#vfDlg label.fo small{color:var(--muted);font-size:13px}
+#vfDlg label.fo.off{opacity:.45}
+#vfDlg .fq{border:1.5px solid var(--line);border-radius:14px;min-height:46px;padding:0 14px;font:inherit;font-size:15px;width:100%;box-sizing:border-box}
+#vfDlg .ft{border-top:1px solid var(--line);padding:12px 20px 18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 24px rgb(11 20 64 / .06)}
+#vfDlg .ft .sm{font-size:13px;color:var(--muted);text-align:center}
+#vfDlg .ft .r{display:flex;gap:10px;align-items:center}
+#vfDlg .ft .clr{border:0;background:none;color:#6b4fd8;font:inherit;font-size:15px;font-weight:700;min-height:52px;padding:0 8px;cursor:pointer}
+#vfDlg .ft .go{flex:1;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:16px;min-height:54px;cursor:pointer}
+#vcDlg,#vdDlg{width:min(560px,100vw);max-width:100vw;max-height:min(860px,100dvh);border-radius:26px;display:none;flex-direction:column}
+#vcDlg[open],#vdDlg[open]{display:flex}
+#vcDlg .body{overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+#vcDlg .tl{display:flex;align-items:center;gap:10px;padding:0 20px 10px;flex-wrap:wrap}
+#vcDlg .tl span{margin-right:auto;font-size:14px;color:var(--muted)}
+#vcDlg .opt{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:18px;padding:10px}
+#vcDlg .opt.sel{border-color:#D45BF0;background:#FBF8FF}
+#vcDlg .opt .ph{flex:none;width:72px;height:72px;border-radius:14px;background:#E6E1FF center/cover no-repeat}
+#vcDlg .opt .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vcm{font-size:13px;color:var(--muted)}
+#vcDlg .opt .tx b{font-size:15px}
+#vcDlg .opt .pr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#vcDlg .opt .pr button{border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 16px;cursor:pointer}
+#vcDlg .opt .pr button[disabled]{background:#16805A}
+#vdDlg .info{margin:0 20px 12px;display:flex;gap:10px;align-items:center;background:#F1EFFF;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4}
+#vdDlg .step{margin:0 20px 10px;display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:20px;padding:8px}
+#vdDlg .step button{width:52px;height:52px;border-radius:50%;border:0;background:#F1EFFF;font:inherit;font-size:26px;font-weight:700;color:var(--ink);cursor:pointer}
+#vdDlg .step button.p{background:var(--ink);color:#fff}#vdDlg .step button[disabled]{opacity:.35}
+#vdDlg .step div{display:flex;flex-direction:column;align-items:center}#vdDlg .step b{font-size:30px;line-height:1}#vdDlg .step span{font-size:13px;color:var(--muted)}
+#vdDlg .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:0 20px 8px;border-bottom:1px solid var(--line)}
+#vdDlg .cal{flex:1;min-height:0;overflow:auto;padding:8px 20px;display:flex;flex-direction:column;gap:16px}
+#vdDlg .mo b{display:block;font-size:16px;margin-bottom:6px}
+#vdDlg .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px}
+#vdDlg .d{height:44px;display:grid;place-items:center}
+#vdDlg .d button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+#vdDlg .d button[disabled]{color:#9aa0b8;cursor:default}
+#vdDlg .d.in{background:#EDE7FF}#vdDlg .d.s{background:linear-gradient(90deg,transparent 50%,#EDE7FF 50%)}#vdDlg .d.e{background:linear-gradient(90deg,#EDE7FF 50%,transparent 50%)}#vdDlg .d.s.e{background:none}
+#vdDlg .d.s button,#vdDlg .d.e button{background:var(--ink);color:#fff;font-weight:800}
+#vdDlg .ft{border-top:1px solid var(--line);padding:14px 20px 18px;display:flex;align-items:center;gap:12px}
+#vdDlg .ft span{font-size:13px;color:var(--muted)}#vdDlg .ft b{font-size:16px}
+#vdDlg .ft button{margin-left:auto;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:15px;min-height:52px;padding:0 26px;cursor:pointer}
+@media(max-width:760px){#multiHead{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#multiHead[hidden]{display:none!important}
+#vfDlg,#vcDlg{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+#vdDlg{width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0;height:92dvh;max-height:92dvh}}`;
+document.head.appendChild(css);
+
+// ---------- Botón «Filtros del viaje» en la cabecera ----------
+function tripBtn() {
+  let b = $("#tripF");
+  if (!b) {
+    b = document.createElement("button"); b.type = "button"; b.id = "tripF";
+    ($("#fBox") || $("#multiHead")).insertAdjacentElement("afterend", b);
+    b.onclick = () => openFilters(0);
+  }
+  const multi = g(() => mode) === "multi";
+  b.hidden = !multi;
+  const n = nF(TF);
+  b.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>${esc(L("Filtros del viaje"))}</span>${n ? `<span class="n">${n}</span>` : ""}<span class="m">${esc(L("todas las ciudades"))}</span>`;
+}
+
+// ---------- Pintar las paradas ----------
+const SVG_F = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+const SVG_C = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b4fd8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const SVG_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const SVG_D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const shortDay = (d) => { const x = new Date(d + "T12:00:00Z"); return new Intl.DateTimeFormat(H.I?.loc || "es-ES", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(x).replace(".", ""); };
+const monthS = (d) => new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "short", timeZone: "UTC" }).format(new Date(d + "T12:00:00Z")).replace(".", "");
+const nn = (n) => n === 1 ? L("1 noche") : L("{n} noches", { n });
+const okLabel = (s) => s.manual ? L("✓ Elegido por ti") : L({ price: "✓ Elegido · el más barato", score: "✓ Elegido · el mejor valorado", km: "✓ Elegido · el más céntrico" }[s.sort || "price"]);
+const metaH = (h) => [h.score ? String(h.score).replace(".", ",") : "", h.stars ? `${Math.round(h.stars)}★` : "", h.km != null ? `${String(h.km).replace(".", ",")} km` : "", BF.test(h.board || "") ? L("Desayuno incluido").toLowerCase() : ""].filter(Boolean).join(" · ");
+
+function body(s, i) {
+  const cn = esc(cityN(s));
+  if (s.loading) return `<div class="loading"><span class="spin"></span>${esc(g(() => T("Buscando…")) || "…")}</div>`;
+  if (s.err) return `<div class="muted">${g(() => errText(s.err)) || esc(s.err.message || "")}</div>`;
+  if (!s.list) {
+    const cd = g(() => calcDone), dt = g(() => dirty);
+    return cd && !dt && s.code ? `<div class="stale" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">${esc(g(() => T("Aún no hemos buscado hoteles en {c}.", { c: cityN(s) })))}<button type="button" class="cta" data-upd="${i}" style="min-height:40px;padding:8px 18px;font-size:14px">${esc(g(() => T("Buscar hoteles en {c}", { c: cityN(s) })))} ↻</button></div>`
+      : `<div class="muted" style="font-size:14px">${esc(g(() => T(cd ? "Pulsa «Actualizar presupuesto» para ver los hoteles de esta ciudad." : "Pulsa «Calcular presupuesto» para ver el hotel más barato.")))}</div>`;
+  }
+  const v = visible(s), h = chosen(s);
+  const stale = s.stale ? `<div class="stale">↻ ${esc(g(() => T("Has cambiado algo: estos precios son de antes. Pulsa «Actualizar presupuesto».")))}</div>` : "";
+  if (!v.length || !h) return stale + `<div class="empty" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><b>${esc(L("Ningún hotel de {c} cumple estos filtros.", { c: cityN(s) }))}</b>${s.ff ? `<button type="button" class="ghost" data-ffclr="${i}" style="border-color:var(--ink)">${esc(L("Quitar filtros de {c}", { c: cityN(s) }))}</button>` : `<button type="button" class="ghost" data-pf="${i}" style="border-color:var(--ink)">${esc(L("Personalizar filtros"))}</button>`}</div>`;
+  return stale + `<div class="vs-h"><button type="button" class="ph" data-det="${i}" aria-label="${esc(L("Ver detalles"))}" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></button>
+<div class="tx"><span class="ok">${esc(okLabel(s))}</span><button type="button" class="nm" data-det="${i}">${esc(h.name)}</button><span class="mt">${esc(metaH(h))}</span></div>
+<div class="pr"><b>${esc(eur(h.total))}</b><button type="button" data-chg="${i}">${esc(L("Cambiar"))}</button></div></div>`;
+}
+function card(s, i, dates) {
+  const [a, b] = dates[i], n = H.nightsBetween(a, b), cn = cityN(s), own = !!s.ff;
+  const gap = i ? (g(() => gapHTML(dates[i - 1][1], a, cityN(stops[i - 1]), cn)) || "") : "";
+  const sorts = [["price", "Más barato"], ["score", "Mejor valoración"], ["km", "Más céntrico"]];
+  return `${gap}<div class="vs">
+<div class="vs-top"><span class="vs-num">${i + 1}</span><input class="vs-city" list="cityList" data-city="${i}" value="${esc(cn)}" placeholder="${esc(L("Ciudad"))}" aria-label="${esc(L("Ciudad"))} ${i + 1}" autocomplete="off">
+${stops.length > 1 ? `<button type="button" class="vs-x" data-rm="${i}" aria-label="${esc(L("Quitar ciudad"))}">${SVG_X}</button>` : ""}</div>
+<button type="button" class="vs-dates" data-cal="${i}">${SVG_C}<b>${esc(shortDay(a))} → ${esc(shortDay(b))} ${esc(monthS(b))}</b><span class="pill">${esc(nn(n))}</span></button>
+<div class="vs-row"><button type="button" class="vs-pf${own ? " own" : ""}" data-pf="${i}">${SVG_F}<span style="white-space:nowrap">${esc(L("Personalizar filtros"))}</span>${own ? `<i>· ${nF(s.ff)}</i>` : ""}</button>
+<label class="vs-sort"><span style="position:absolute;left:-9999px">${esc(L("Ordenar hoteles de {c}", { c: cn }))}</span><select data-sort="${i}">${sorts.map(([k, l]) => `<option value="${k}" ${(s.sort || "price") === k ? "selected" : ""}>${esc(L(l))}</option>`).join("")}</select>${SVG_D}</label></div>
+${body(s, i)}${s.list?.length && window.FFActs ? `<details class="vs-acts" data-ao="${i}" ${s.actsOpen ? "open" : ""}><summary>🎟️ ${esc(L("Qué hacer en {c}", { c: cn }))}</summary><div data-acts="${i}"></div></details>` : ""}</div>`;
+}
+function newRender() {
+  const dates = stopDates(), ad = +$("#mAdults").value;
+  ensureSel();
+  const gl = g(() => goLabel()) || "";
+  $("#stops").innerHTML = stops.map((s, i) => card(s, i, dates)).join("")
+    + (stops.length < 8 ? `<button type="button" class="vs-add" id="addStop">${esc(L("+ Añadir ciudad"))}</button>` : "")
+    + `<button type="button" class="cta" id="go2" style="width:100%;justify-content:center;min-height:58px;font-size:17px">${esc(gl)}</button>`;
+  if (gl) $("#go").textContent = gl;
+  g(() => renderSum(dates, ad));
+  tripBtn();
+  const S = $("#stops");
+  const redo = (i) => { g(() => markDirty(i)); window.renderStops(); };
+  S.querySelectorAll("[data-city]").forEach((el) => el.onchange = () => { const c = H.cityByName(el.value), s = stops[+el.dataset.city]; if (c && c.c !== s.code) { s.code = c.c; s.list = null; s.selId = null; s.manual = false; s.stale = false; g(() => markDirty(+el.dataset.city)); } window.renderStops(); });
+  S.querySelectorAll("[data-rm]").forEach((el) => el.onclick = () => { stops.splice(+el.dataset.rm, 1); redo(); });
+  S.querySelectorAll("[data-cal]").forEach((el) => el.onclick = () => openDates(+el.dataset.cal));
+  S.querySelectorAll("[data-pf]").forEach((el) => el.onclick = () => openFilters(+el.dataset.pf + 1));
+  S.querySelectorAll("[data-ffclr]").forEach((el) => el.onclick = () => { stops[+el.dataset.ffclr].ff = null; window.renderStops(); });
+  S.querySelectorAll("[data-sort]").forEach((el) => el.onchange = () => { const s = stops[+el.dataset.sort]; s.sort = el.value; s.manual = false; budgetSaved = false; window.renderStops(); });
+  S.querySelectorAll("[data-chg]").forEach((el) => el.onclick = () => openChange(+el.dataset.chg));
+  S.querySelectorAll("[data-det]").forEach((el) => el.onclick = () => { const i = +el.dataset.det, s = stops[i], h = chosen(s), [a, b] = stopDates()[i]; if (h) g(() => openHotel(h, { ci: a, co: b, ad, chosen: true, choose: () => {} })); });
+  S.querySelectorAll("[data-upd]").forEach((el) => el.onclick = async () => { budgetSaved = false; await searchStop(+el.dataset.upd); window.renderStops(); });
+  $("#addStop")?.addEventListener("click", () => { stops.push({ code: null, nights: 2, list: null, selId: null, f: {} }); g(() => markDirty()); window.renderStops(); S.querySelector(`[data-city="${stops.length - 1}"]`)?.focus(); });
+  $("#go2").onclick = () => searchMulti();
+  const fillActs = (el) => { const i = +el.dataset.acts; if (el.dataset.done) return; el.dataset.done = 1; window.FFActs.strip(el, cityN(stops[i]), dates[i][0], dates[i][1], true, () => window.renderStops()); };
+  S.querySelectorAll("[data-ao]").forEach((d) => { const i = +d.dataset.ao; if (d.open) fillActs(d.querySelector("[data-acts]")); d.ontoggle = () => { stops[i].actsOpen = d.open; if (d.open) fillActs(d.querySelector("[data-acts]")); }; });
+}
+
+// ---------- Ventana de filtros (viaje y cada ciudad) ----------
+let fd = null; // borrador mientras la ventana está abierta: { tab, trip, own: [ff|null por parada] }
+function dlg(id) {
+  let d = document.getElementById(id);
+  if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "vdlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+  return d;
+}
+function openFilters(tab) {
+  fd = { tab, trip: clone(TF), own: stops.map((s) => (s.ff ? clone(s.ff) : null)) };
+  const d = dlg("vfDlg"); drawFilters(); if (!d.open) d.showModal();
+}
+function drawFilters() {
+  const d = dlg("vfDlg"), t = fd.tab, s = t ? stops[t - 1] : null, cn = s ? cityN(s) : "";
+  const cur = t ? (fd.own[t - 1] || fd.trip) : fd.trip;
+  const lists = t ? [s.list || []] : stops.map((x, i) => (fd.own[i] ? [] : x.list || []));
+  const all = lists.flat();
+  const cnt = (k, test) => all.filter((h) => pass(h, cur, k) && test(h)).length;
+  const hasData = all.length > 0;
+  const ck = (key, val, on, label, n) => `<label class="fo${hasData && !n && !on ? " off" : ""}"><input type="checkbox" data-k="${key}" data-v="${val}" ${on ? "checked" : ""}><span>${esc(label)}</span>${hasData ? `<small>${n}</small>` : ""}</label>`;
+  const tabs = [["", L("Los del viaje"), nF(fd.trip), false], ...stops.map((x, i) => [i + 1, cityN(x) || L("Ciudad") + " " + (i + 1), fd.own[i] ? nF(fd.own[i]) : 0, !!fd.own[i]])];
+  const owners = stops.map((x, i) => (fd.own[i] ? cityN(x) : null)).filter(Boolean);
+  const hint = !t ? L("Valen para todas las ciudades que no tengan filtros propios.") : fd.own[t - 1] ? L("{c} tiene filtros propios. Las demás ciudades no cambian.", { c: cn }) : L("{c} usa los filtros del viaje. Si tocas uno, pasan a ser solo para {c}.", { c: cn });
+  const keep = d.querySelector(".body")?.scrollTop || 0;
+  d.innerHTML = `<div class="vhd"><h2>${esc(L("Filtros"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+<div class="tabs" role="tablist">${tabs.map(([k, l, n, own], j) => `<button type="button" role="tab" aria-selected="${j === t}" data-tab="${j}">${esc(l)}${n ? `<i class="${own ? "own" : ""}">${n}</i>` : ""}</button>`).join("")}</div>
+<p class="hint">${esc(hint)}</p>
+<div class="body">
+<div class="fg"><b>${esc(L("Nombre del hotel"))}</b><input class="fq" data-q value="${esc(cur.q)}" placeholder="${esc(L("Buscar por nombre"))}"></div>
+<div class="fg"><b>${esc(L("Tu presupuesto (por noche)"))}</b>${PR.map(([a, b], i) => ck("price", i, cur.price.includes(i), a === 0 ? L("Menos de {b}", { b: eur(b) }) : b === Infinity ? L("Más de {a}", { a: eur(a) }) : `${eur(a)} – ${eur(b)}`, cnt("price", (h) => h.pricePerNight >= a && h.pricePerNight < b))).join("")}</div>
+<div class="fg"><b>${esc(L("Estrellas"))}</b>${ST.map((n) => ck("stars", n, cur.stars.includes(n), L("{n} estrellas", { n }), cnt("stars", (h) => Math.round(h.stars || 0) === n))).join("")}</div>
+<div class="fg"><b>${esc(L("Nota de los huéspedes"))}</b>${SC.map(([n, l]) => ck("score", n, cur.score === n, L(l), cnt("score", (h) => (h.score || 0) >= n))).join("")}</div>
+<div class="fg"><b>${esc(L("Distancia al centro"))}</b>${KM.map((n) => ck("km", n, cur.km === n, L("Menos de {n} km", { n }), cnt("km", (h) => h.km != null && h.km < n))).join("")}</div>
+<div class="fg"><b>${esc(L("Comidas y cancelación"))}</b>${ck("bf", 1, cur.bf, L("Desayuno incluido"), cnt("bf", (h) => BF.test(h.board || "")))}${ck("free", 1, cur.free, L("Cancelación gratis"), cnt("free", (h) => h.refundable === true))}</div>
+<div class="fg"><b>${esc(L("Servicios"))}</b>${AM.map(([k, l]) => ck("amen", k, cur.amen.includes(k), L(l), cnt("amen", (h) => (h.amen || []).includes(k)))).join("")}</div>
+</div>
+<div class="ft"><span class="sm">${esc(owners.length ? L("Filtros propios en {c} · el resto, los del viaje", { c: owners.join(L(" y ")) }) : L("Todas las ciudades usan los filtros del viaje"))}</span>
+<div class="r"><button type="button" class="clr" data-clear>${esc(L("Borrar"))}</button><button type="button" class="go" data-apply>${esc(L("Actualizar filtros"))}</button></div></div>`;
+  d.querySelector(".body").scrollTop = keep;
+  d.querySelector(`[aria-selected=true]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const edit = () => { if (!fd.tab) return fd.trip; const i = fd.tab - 1; if (!fd.own[i]) fd.own[i] = clone(fd.trip); return fd.own[i]; };
+  d.querySelector("[data-close]").onclick = () => d.close();
+  d.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { fd.tab = +b.dataset.tab; drawFilters(); d.querySelector(".body").scrollTop = 0; });
+  d.querySelector("[data-q]").onchange = (e) => { edit().q = e.target.value.trim(); drawFilters(); };
+  d.querySelectorAll("[data-k]").forEach((el) => el.onchange = () => {
+    const f = edit(), k = el.dataset.k, v = el.dataset.v;
+    if (k === "price" || k === "stars") { const x = +v, a = f[k]; f[k] = el.checked ? [...a, x] : a.filter((y) => y !== x); }
+    else if (k === "amen") f.amen = el.checked ? [...f.amen, v] : f.amen.filter((y) => y !== v);
+    else if (k === "score" || k === "km") f[k] = el.checked ? +v : 0;
+    else f[k] = el.checked;
+    drawFilters();
+  });
+  d.querySelector("[data-clear]").onclick = () => { if (fd.tab) fd.own[fd.tab - 1] = null; else fd.trip = blank(); drawFilters(); };
+  d.querySelector("[data-apply]").onclick = () => {
+    const q = d.querySelector("[data-q]"); if (q && q.value.trim() !== cur.q) edit().q = q.value.trim();
+    TF = fd.trip; stops.forEach((s, i) => { s.ff = fd.own[i]; });
+    budgetSaved = false; d.close(); window.renderStops();
+  };
+}
+
+// ---------- «Cambiar»: elegir otro hotel de la ciudad ----------
+function openChange(i) {
+  const d = dlg("vcDlg"), s = stops[i], cn = cityN(s), [a, b] = stopDates()[i], ad = +$("#mAdults").value;
+  let lim = 20;
+  const draw = () => {
+    const v = visible(s), tot = (s.list || []).length;
+    d.innerHTML = `<div class="vhd"><h2>${esc(L("Elige hotel en {c}", { c: cn }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+<div class="tl"><span>${esc(L("{a} de {b} hoteles", { a: v.length, b: tot }))}</span><button type="button" class="vs-pf${s.ff ? " own" : ""}" data-pf style="flex:none">${SVG_F}${esc(L("Personalizar filtros"))}</button>
+<label class="vs-sort"><span style="position:absolute;left:-9999px">${esc(L("Ordenar hoteles de {c}", { c: cn }))}</span><select data-sort>${[["price", "Más barato"], ["score", "Mejor valoración"], ["km", "Más céntrico"]].map(([k, l]) => `<option value="${k}" ${(s.sort || "price") === k ? "selected" : ""}>${esc(L(l))}</option>`).join("")}</select>${SVG_D}</label></div>
+<div class="body">${v.slice(0, lim).map((h) => `<div class="opt${h.id === s.selId ? " sel" : ""}"><div class="ph" ${h.photo ? `style="background-image:url('${esc(h.photo)}')"` : ""}></div>
+<div class="tx"><b>${esc(h.name)}</b><span class="vcm">${esc(metaH(h))}</span><button type="button" class="lnk" data-det="${esc(h.id)}" style="align-self:flex-start;border:0;background:none;padding:2px 0;color:#6b4fd8;font:inherit;font-size:13px;font-weight:700;cursor:pointer">${esc(L("Ver detalles"))} →</button></div>
+<div class="pr"><b>${esc(eur(h.total))}</b><button type="button" data-pick="${esc(h.id)}" ${h.id === s.selId ? "disabled" : ""}>${h.id === s.selId ? "✓" : esc(L("Elegir"))}</button></div></div>`).join("")}
+${v.length > lim ? `<button type="button" class="ghost" data-more style="align-self:center">+ ${v.length - lim}</button>` : ""}</div>`;
+    d.querySelector("[data-close]").onclick = () => d.close();
+    d.querySelector("[data-pf]").onclick = () => { d.close(); openFilters(i + 1); };
+    d.querySelector("[data-sort]").onchange = (e) => { s.sort = e.target.value; lim = 20; draw(); };
+    d.querySelector("[data-more]")?.addEventListener("click", () => { lim += 20; draw(); });
+    d.querySelectorAll("[data-pick]").forEach((el) => el.onclick = () => { s.selId = el.dataset.pick; s.manual = true; budgetSaved = false; d.close(); window.renderStops(); });
+    d.querySelectorAll("[data-det]").forEach((el) => el.onclick = () => { const h = s.list.find((x) => x.id === el.dataset.det); if (h) g(() => openHotel(h, { ci: a, co: b, ad, chosen: h.id === s.selId, choose: () => { s.selId = h.id; s.manual = true; budgetSaved = false; d.close(); window.renderStops(); } })); });
+  };
+  draw(); if (!d.open) d.showModal();
+}
+
+// ---------- Fechas de una parada: calendario con scroll en el móvil; en el ordenador, el selector de siempre ----------
+function openDates(i) {
+  const s = stops[i], [a0, b0] = stopDates()[i];
+  if (!mob()) {
+    const t1 = H.addDays(g(() => today) || new Date().toISOString().slice(0, 10), 1);
+    if (window.FFCal) { window.FFCal.open({ mode: "range", start: a0, end: b0, min: t1, onDone: (x, y) => { s.ci = x; s.co = y; s.nights = H.nightsBetween(x, y); g(() => markDirty()); window.renderStops(); } }); return; }
+  }
+  const d = dlg("vdDlg"), first = i === 0, prev = first ? "" : cityN(stops[i - 1]);
+  const minD = H.addDays(g(() => today) || new Date().toISOString().slice(0, 10), 1);
+  let start = a0, n = Math.max(1, H.nightsBetween(a0, b0));
+  const fmtL = (x) => new Intl.DateTimeFormat(H.I?.loc || "es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z"));
+  const draw = () => {
+    const end = H.addDays(start, n), keep = d.querySelector(".cal")?.scrollTop;
+    const months = []; { const m = new Date(start.slice(0, 7) + "-01T12:00:00Z"); for (let k = 0; k < 4; k++) months.push(new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + k, 1, 12))); }
+    const day = (y, mo, dd) => `${y}-${String(mo + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+    d.innerHTML = `<div class="vhd"><h2>${esc(L("Fechas en {c}", { c: cityN(s) || L("Ciudad") }))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+<div class="info">${SVG_C}<span>${esc(first ? L("El viaje empieza el {d}. Toca otro día para cambiarlo.", { d: fmtL(start) }) : L("Llegas el {d}, al salir de {p}. Solo eliges cuántas noches.", { d: fmtL(start), p: prev }))}</span></div>
+<div class="step"><button type="button" data-n="-1" aria-label="${esc(L("Una noche menos"))}" ${n <= 1 ? "disabled" : ""}>−</button><div><b>${n}</b><span>${esc(L(n === 1 ? "noche" : "noches"))}</span></div><button type="button" class="p" data-n="1" aria-label="${esc(L("Una noche más"))}" ${n >= 30 ? "disabled" : ""}>+</button></div>
+<div class="wk">${(col === -1 ? "LMXJVSD" : col === 2 ? "MDMDFSS" : "MTWTFSS").split("").map((x) => `<span>${x}</span>`).join("")}</div>
+<div class="cal">${months.map((m) => { const y = m.getUTCFullYear(), mo = m.getUTCMonth(), off = (m.getUTCDay() + 6) % 7, dn = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  let cells = "<div class=\"d\"></div>".repeat(off);
+  for (let k = 1; k <= dn; k++) { const x = day(y, mo, k), dis = x < minD || (!first && x <= start); const cls = [x === start ? "s" : "", x === end ? "e" : "", x > start && x < end ? "in" : ""].filter(Boolean).join(" ");
+    cells += `<div class="d ${cls}"><button type="button" data-day="${x}" ${dis && x !== start ? "disabled" : ""}>${k}</button></div>`; }
+  return `<div class="mo"><b>${esc(new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(m))}</b><div class="gr">${cells}</div></div>`; }).join("")}</div>
+<div class="ft"><div><span>${esc(L("Sales el"))}</span><br><b>${esc(fmtL(end))}</b></div><button type="button" data-ok>${esc(L("Listo"))}</button></div>`;
+    if (keep != null) d.querySelector(".cal").scrollTop = keep;
+    d.querySelector("[data-close]").onclick = () => d.close();
+    d.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { n = Math.min(30, Math.max(1, n + +b.dataset.n)); draw(); });
+    d.querySelectorAll("[data-day]").forEach((b) => b.onclick = () => {
+      const x = b.dataset.day;
+      if (x > start) { n = Math.min(30, H.nightsBetween(start, x)); }
+      else if (first && x >= minD) { start = x; }
+      draw();
+    });
+    d.querySelector("[data-ok]").onclick = () => {
+      if (first && start !== a0) { const ms = $("#mStart"); if (ms) ms.value = start; }
+      s.ci = null; s.co = null; s.nights = n;
+      g(() => markDirty()); d.close(); window.renderStops();
+    };
+  };
+  draw(); if (!d.open) d.showModal();
+}
+
+// ---------- Arranque ----------
+neutral();
+window.renderStops = newRender;
+const sync = () => { tripBtn(); };
+for (const id of ["tOne", "tMulti"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(() => { neutral(); sync(); }, 0));
+if (g(() => mode) === "multi") newRender(); else sync();
+})();

@@ -5,7 +5,7 @@ if (window.FFMenu) return; window.FFMenu = true;
 { const x = document.createElement("script"); x.src = "social-login.js"; document.head.appendChild(x); }
 { const x = document.createElement("script"); x.src = "ui-fix.js"; document.head.appendChild(x); }
 { const x = document.createElement("script"); x.src = "faq-acc.js"; document.head.appendChild(x); }
-if (/hoteles/.test(location.pathname)) for (const f of ["hoteles-fix.js", "hoteles-filtros.js"]) { const x = document.createElement("script"); x.src = f; document.head.appendChild(x); }
+if (/hoteles/.test(location.pathname)) for (const f of ["hoteles-fix.js", "hoteles-filtros.js", "hoteles-varias.js"]) { const x = document.createElement("script"); x.src = f; document.head.appendChild(x); }
 if (/hoteles|buscar/.test(location.pathname)) { const x = document.createElement("script"); x.src = "ff-mas.js"; document.head.appendChild(x); }
 { const x = document.createElement("script"); x.src = "cuenta-mail.js"; document.head.appendChild(x); }
 for (const f of ["packs.js", ...(/perfil/.test(location.pathname) ? ["watch-chart.js"] : []), ...(/\/viaje(\.html)?$/.test(location.pathname) ? ["trip-map.js"] : [])]) { const x = document.createElement("script"); x.src = f; document.head.appendChild(x); }
