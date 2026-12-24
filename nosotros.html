@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlyingFree · Sobre nosotros</title>
+<meta name="description" content="Somos Sandra y Sam: viajeros que se cansaron de pasar horas buscando vuelos y crearon FlyingFree.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FlyingFree · Sobre nosotros">
+<meta property="og:description" content="Probamos todas las fechas con tus horarios y te damos la más barata.">
+<meta name="twitter:card" content="summary_large_image">
+<script>(function(){var X=[["Actividades","Activities","Activités","Aktivitäten","Atividades"],["Viajes","Trips","Voyages","Reisen","Viagens"]];var v=window.FF_STRINGS;Object.defineProperty(window,"FF_STRINGS",{configurable:true,get:function(){return v},set:function(a){v=(a||[]).concat(X)}});if(v)window.FF_STRINGS=v;})();</script>
+<script src="i18n.js"></script><script src="consent.js"></script>
+
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+
+
+:root{color-scheme:light;--bg:#F1EFFF;--ink:#0B1440;--muted:#4e5878;--line:#dedaf5;--coral:#D45BF0;--lilac:#E6E1FF;--grad:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+.muted{color:var(--muted)}
+.card{background:#fff;border-radius:26px;padding:clamp(16px,2.4vw,24px)}
+.site-nav .wrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding-top:20px;padding-bottom:20px;max-width:1240px}
+.logo{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;letter-spacing:-.02em;margin-right:auto;text-decoration:none;color:inherit}
+.logo span{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#FF7B6B,#D45BF0,#4FA8FF);flex:none}
+.links{display:flex;gap:6px;flex-wrap:wrap;font-size:16px;font-weight:600;background:rgba(255,255,255,.75);padding:6px;border-radius:999px}
+.links a{text-decoration:none;color:var(--muted);padding:8px 16px;border-radius:999px}.links a[aria-current]{background:#fff;color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.acct{display:flex;align-items:center;gap:8px}
+.ghost{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;min-height:44px;text-decoration:none;font-weight:600;font-size:15px}
+.cta{border:0;border-radius:999px;background:var(--grad);color:#fff;padding:14px 26px;min-height:52px;font-weight:700;letter-spacing:.02em;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.cta[disabled]{opacity:.5;cursor:default}
+@media(max-width:860px){.links{display:none}}
+@media(max-width:640px){.logo{font-size:21px}.logo span{width:34px;height:34px}.acct .ghost{padding:9px 12px;font-size:13px}}
+.hero{padding:26px 0 18px}.hero h1{font-size:clamp(32px,5vw,50px);max-width:20ch}.hero p{font-size:18px;max-width:60ch;margin:12px 0 0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.f{display:flex;flex-direction:column;gap:4px;padding:10px 16px;border:1.5px solid var(--line);border-radius:18px;font-size:13px;font-weight:600;color:var(--muted);background:#fff}
+.f input,.f select{border:0;padding:0;font-size:17px;font-weight:700;color:var(--ink);background:transparent;outline:none;min-height:30px;width:100%}
+.f:focus-within{border-color:var(--coral);box-shadow:0 0 0 4px rgb(212 91 240 / .12)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.msg{font-size:15px}
+.sugw{position:relative}
+#asug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgb(59 45 143 / .18);padding:6px;display:flex;flex-direction:column}
+#asug button{border:0;background:transparent;text-align:left;padding:10px 14px;border-radius:12px;display:flex;flex-direction:column;gap:2px;font-size:15px}
+#asug button span{font-size:13px}#asug button:hover,#asug button.on{background:var(--bg)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;accent-color:#D45BF0}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--lilac);border-top-color:var(--coral);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.site-foot{background:var(--bg);margin-top:40px}
+.site-foot .cols{max-width:1240px;margin:0 auto;padding:60px max(4vw,16px) 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:30px}
+.site-foot .cols div{display:flex;flex-direction:column;gap:10px}.site-foot a{text-decoration:none;color:var(--muted)}
+.site-foot .legal{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 30px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+#demo{display:none;background:var(--lilac);font-size:14px;padding:10px 0}#demo.on{display:block}
+</style>
+</head>
+<body>
+<header class="site-nav"><div class="wrap">
+<a class="logo" href="index.html"><span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-6z"/></svg></span>FlyingFree</a>
+<nav class="links" aria-label="Menú"><a href="buscar.html">Vuelos</a><a href="hoteles.html">Hoteles</a><a href="actividades.html">Actividades</a><a href="index.html#precios">Precios</a><a href="index.html#faq">Preguntas</a></nav>
+<div data-lang-slot></div>
+<div class="acct" id="acct"></div>
+</div></header>
+<main id="aboutPage"><section style="padding:28px 0 60px"><div class="wrap ab">
+<div class="abh"><span class="kick" data-t="k"></span><h1 data-t="h"></h1><p class="muted lead" data-t="p"></p></div>
+<div class="abgrid">
+<figure class="abph" aria-label="Sandra y Sam"><img id="abImg" src="nosotros.jpg" alt="Sandra y Sam" onerror="this.remove()"><div class="abph0"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#6b4fd8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Sandra &amp; Sam</span></div></figure>
+<div class="abtx" id="abTx"></div>
+</div>
+<div class="abvals" id="abVals"></div>
+<div class="abend"><div><h2 data-t="e1"></h2><p data-t="e2"></p></div><a class="cta" href="buscar.html" data-t="e3"></a></div>
+</div></section></main>
+<style>
+.ab{display:flex;flex-direction:column;gap:34px}
+.abh{display:flex;flex-direction:column;gap:12px;max-width:760px}.abh h1{font-size:clamp(34px,5.4vw,58px)}.abh .lead{font-size:19px;margin:0;line-height:1.55}
+.abh .kick{font-size:16px;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;align-self:flex-start}
+.abgrid{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.1fr);gap:clamp(22px,4vw,46px);align-items:start}
+@media(max-width:820px){.abgrid{grid-template-columns:1fr}}
+.abph{margin:0;position:relative;aspect-ratio:4/5;border-radius:32px;overflow:hidden;background:linear-gradient(160deg,#FFE6E3,#F4DEFA 50%,#DCEBFF);box-shadow:0 24px 60px rgb(59 45 143 / .14)}
+.abph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.abph0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#6b4fd8;font-weight:700;font-size:18px;border:2px dashed rgb(107 79 216 / .35);border-radius:32px;margin:14px}
+.abtx{display:flex;flex-direction:column;gap:16px;font-size:17.5px;line-height:1.7}.abtx p{margin:0}.abtx p:first-child::first-letter{font-size:3.1em;float:left;line-height:.9;margin:6px 10px 0 0;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.abtx blockquote{margin:6px 0;padding:18px 22px;border-radius:22px;background:#fff;font-size:20px;font-weight:700;line-height:1.45;border-left:5px solid #D45BF0}
+.abvals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.abvals div{background:#fff;border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:8px}.abvals i{font-style:normal;font-size:26px}.abvals b{font-size:19px}.abvals span{color:var(--muted);font-size:15.5px;line-height:1.55}
+.abend{border-radius:34px;padding:clamp(24px,4vw,44px);background:linear-gradient(110deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.abend h2{font-size:clamp(26px,3.6vw,38px)}.abend p{margin:8px 0 0;font-size:17px;opacity:.92;max-width:46ch}.abend .cta{background:#fff;color:#0B1440}
+</style>
+<script>
+(function () {
+const D = {
+es: { k: "Sobre nosotros", h: "Somos Sandra y Sam, y nos encanta viajar", p: "FlyingFree nació de una manía muy nuestra: conocer el mayor número de sitios posibles sin dejarnos el sueldo en los billetes.",
+ tx: ["Siempre hemos sido de mochila y mapa. De esas parejas que, en cuanto vuelven de un viaje, ya están mirando el siguiente. Queríamos conocer el mayor número de lugares posibles, y eso significaba una cosa: encontrar vuelos y hoteles a buen precio.",
+  "Sin darnos cuenta acabamos convertidos en unos auténticos frikis de Skyscanner, Booking y Google Flights. Pestañas y más pestañas, hojas de cálculo con fechas, alertas por todas partes… y aun así pasábamos horas buscando. Lo peor es que nunca teníamos claro si lo que encontrábamos era de verdad lo más barato, ni a qué hora íbamos a acabar volando.",
+  "<blockquote>¿Y si en lugar de probar fechas una a una, hubiera algo que las probara todas por nosotros?</blockquote>",
+  "Así que nos pusimos manos a la obra. Empezamos con una herramienta para nosotros: le decíamos los meses, las noches que queríamos y a qué horas nos venía bien volar, y ella hacía el trabajo pesado. Después llegaron los hoteles, los viajes de varias ciudades y los avisos cuando baja el precio.",
+  "Nos gustó tanto lo que conseguimos —y ahorramos tanto en nuestros viajes— que no tenía sentido quedárnoslo. FlyingFree es esa herramienta, pulida y lista para que la uses tú: para que dediques el tiempo a viajar, no a buscar."],
+ v: [["🧭", "Hecho por viajeros", "Lo usamos nosotros antes que nadie. Si algo no nos sirve para nuestros viajes, no entra."], ["💸", "El precio de verdad", "Te enseñamos el total con tasas incluidas y a qué hora vuelas. Sin sorpresas al reservar."], ["⏱️", "Tu tiempo importa", "Probamos cientos de combinaciones por ti para que no tengas que abrir veinte pestañas."]],
+ e1: "Tu próximo viaje empieza aquí", e2: "Dinos cuándo y a dónde, y nosotros buscamos la combinación más barata con tus horarios.", e3: "EMPEZAR A BUSCAR →" },
+en: { k: "About us", h: "We're Sandra and Sam, and we love to travel", p: "FlyingFree was born out of a very personal obsession: seeing as many places as possible without spending a fortune on flights.",
+ tx: ["We've always been backpack-and-map people. The kind of couple who, as soon as they're back from a trip, are already planning the next one. We wanted to see as many places as we could, and that meant one thing: finding flights and hotels at a good price.",
+  "Without realising it we became real Skyscanner, Booking and Google Flights geeks. Tabs and more tabs, spreadsheets full of dates, alerts everywhere… and we still spent hours searching. Worst of all, we were never sure whether what we found was really the cheapest, or what time we'd end up flying.",
+  "<blockquote>What if, instead of trying dates one by one, something tried them all for us?</blockquote>",
+  "So we got to work. We started with a tool just for us: we'd tell it the months, how many nights and what times suited us to fly, and it did the heavy lifting. Then came hotels, multi-city trips and alerts when prices drop.",
+  "We liked the result so much —and saved so much on our own trips— that it made no sense to keep it to ourselves. FlyingFree is that tool, polished and ready for you: so you spend your time travelling, not searching."],
+ v: [["🧭", "Made by travellers", "We use it ourselves first. If something doesn't help on our own trips, it doesn't go in."], ["💸", "The real price", "We show the total with taxes included and what time you fly. No surprises when you book."], ["⏱️", "Your time matters", "We try hundreds of combinations for you so you don't have to open twenty tabs."]],
+ e1: "Your next trip starts here", e2: "Tell us when and where, and we'll find the cheapest combination with your times.", e3: "START SEARCHING →" } };
+const lang = (window.FFI18N && window.FFI18N.lang) || "es", d = D[lang === "es" ? "es" : "en"];
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = d[el.dataset.t]; });
+document.getElementById("abTx").innerHTML = d.tx.map((x) => x.startsWith("<blockquote>") ? x : `<p>${x}</p>`).join("");
+document.getElementById("abVals").innerHTML = d.v.map(([i, b, s]) => `<div><i>${i}</i><b>${b}</b><span>${s}</span></div>`).join("");
+document.title = "FlyingFree · " + d.k;
+})();
+</script>
+<footer class="site-foot">
+<div class="cols">
+<div><b style="font-size:22px">FlyingFree</b><span class="muted">Vuelos baratos con el horario que tú quieres.</span></div>
+<div><b>Producto</b><a href="buscar.html">Vuelos</a><a href="hoteles.html">Hoteles</a><a href="actividades.html">Actividades</a><a href="index.html#precios">Precios</a></div>
+<div><b>Ayuda</b><a href="index.html#faq">Preguntas</a><a href="mailto:hola@flyingfree.app">Contacto</a></div>
+<div><b>Legal</b><a href="aviso-legal.html">Aviso legal</a><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a><a href="privacidad.html#cookies">Cookies</a><a href="desistimiento.html">Desistir del contrato</a></div>
+</div>
+<div class="legal">© 2026 FlyingFree</div>
+</footer>
+<script src="menu.js"></script>
+</body>
+</html>
