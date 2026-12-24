@@ -198,7 +198,17 @@ css.textContent = `#fTog,#fBox{display:none!important}
 #vdDlg .ft{border-top:1px solid var(--line);padding:14px 20px 18px;display:flex;align-items:center;gap:12px}
 #vdDlg .ft span{font-size:13px;color:var(--muted)}#vdDlg .ft b{font-size:16px}
 #vdDlg .ft button{margin-left:auto;border:0;border-radius:999px;background:linear-gradient(90deg,#FF7B6B,#D45BF0,#4FA8FF);color:#fff;font:inherit;font-weight:800;font-size:15px;min-height:52px;padding:0 26px;cursor:pointer}
-@media(max-width:760px){#multiHead{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#multiHead[hidden]{display:none!important}
+@media(max-width:760px){.hero h1{font-size:28px!important;max-width:none}.hero p.muted,.hero>.wrap>p{display:none}.hero{padding:14px 0 10px!important}
+section:has(#oneForm)>.wrap>.card{padding:12px!important;gap:10px!important;border-radius:22px!important}
+.seg:has(#tOne){display:grid!important;grid-template-columns:1fr 1fr;width:100%;box-sizing:border-box}.seg:has(#tOne) button{min-height:40px!important;padding:6px 8px!important;font-size:14px!important}
+#oneForm,#multiHead{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important}#oneForm[hidden],#multiHead[hidden]{display:none!important}
+#oneForm>*,#multiHead>*{grid-column:span 2;min-width:0}#oneForm>.f:first-child,#oneForm>.dsel{grid-column:1/-1}#multiHead>.f:first-child{grid-column:1/-1}
+#oneForm .f,#multiHead .f{padding:7px 12px!important;border-radius:14px!important;font-size:11.5px!important;gap:2px!important;min-height:0!important}
+#oneForm .f input,#oneForm .f select,#multiHead .f input,#multiHead .f select{font-size:15px!important;min-height:24px!important;padding:0!important;text-overflow:ellipsis}
+#oneForm .dsel b,#multiHead .dsel b{font-size:15px!important;min-height:24px!important}
+#oneForm .kids,#multiHead .kids{grid-column:1/-1}
+section:has(#oneForm) .row:has(#go){gap:8px}section:has(#oneForm) #go{width:100%;justify-content:center;min-height:50px!important}
+#tripF{min-height:46px;border-radius:14px;font-size:14px}
 #vfDlg,#vcDlg{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
 #vdDlg{width:100vw;margin:auto 0 0;border-radius:26px 26px 0 0;height:92dvh;max-height:92dvh}}`;
 document.head.appendChild(css);
@@ -407,6 +417,38 @@ function openDates(i) {
   };
   draw(); if (!d.open) d.showModal();
 }
+
+// ---------- En el móvil, el calendario grande también va con scroll (todas las fechas de la página de hoteles) ----------
+function scrollCal(o) {
+  const d = dlg("vdDlg"), range = o.mode === "range", minD = o.min || H.addDays(new Date().toISOString().slice(0, 10), 1);
+  let a = o.start || null, b = range ? o.end || null : null;
+  const fmtL = (x) => x ? new Intl.DateTimeFormat(H.I?.loc || "es-ES", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(x + "T12:00:00Z")) : "—";
+  const first = (a || minD).slice(0, 7);
+  let did = false;
+  const draw = () => {
+    const keep = d.querySelector(".cal")?.scrollTop, n = range && a && b ? H.nightsBetween(a, b) : 0;
+    const m0 = new Date(first + "-01T12:00:00Z"), months = [];
+    for (let k = 0; k < 12; k++) months.push(new Date(Date.UTC(m0.getUTCFullYear(), m0.getUTCMonth() + k, 1, 12)));
+    const day = (y, mo, dd) => `${y}-${String(mo + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+    d.innerHTML = `<div class="vhd"><h2>${esc(range ? (g(() => T("Elige las fechas")) || "Fechas") : (o.title || g(() => T("Elige el día")) || "Fecha"))}</h2><button type="button" class="vx" data-close aria-label="${esc(L("Cerrar"))}">×</button></div>
+<div class="info">${SVG_C}<span>${range ? `<b>${esc(fmtL(a))}</b> → <b>${esc(fmtL(b))}</b>${n ? ` · ${esc(nn(n))}` : ""}` : `<b>${esc(fmtL(a))}</b>`}</span></div>
+<div class="wk">${(col === -1 ? "LMXJVSD" : col === 2 ? "MDMDFSS" : "MTWTFSS").split("").map((x) => `<span>${x}</span>`).join("")}</div>
+<div class="cal">${months.map((m) => { const y = m.getUTCFullYear(), mo = m.getUTCMonth(), off = (m.getUTCDay() + 6) % 7, dn = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  let cells = "<div class=\"d\"></div>".repeat(off);
+  for (let k = 1; k <= dn; k++) { const x = day(y, mo, k), dis = x < minD || (o.max && x > o.max); const cls = [x === a ? "s" : "", x === b || (!range && x === a) ? "e" : "", range && a && b && x > a && x < b ? "in" : ""].filter(Boolean).join(" ");
+    cells += `<div class="d ${cls}"><button type="button" data-day="${x}" ${dis ? "disabled" : ""}>${k}</button></div>`; }
+  return `<div class="mo"><b>${esc(new Intl.DateTimeFormat(H.I?.loc || "es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).format(m))}</b><div class="gr">${cells}</div></div>`; }).join("")}</div>
+<div class="ft">${range ? `<button type="button" data-clr style="margin:0;background:none;color:#6b4fd8;padding:0 6px">${esc(L("Borrar"))}</button>` : ""}<button type="button" data-ok ${(range ? a && b : a) ? "" : "disabled style=\"opacity:.5\""}>${esc(L("Listo"))}</button></div>`;
+    if (keep != null) d.querySelector(".cal").scrollTop = keep;
+    else if (!did) { did = true; d.querySelector(".d.s, .d.e")?.scrollIntoView({ block: "center" }); }
+    d.querySelector("[data-close]").onclick = () => d.close();
+    d.querySelector("[data-clr]")?.addEventListener("click", () => { a = b = null; draw(); });
+    d.querySelectorAll("[data-day]").forEach((el) => el.onclick = () => { const k = el.dataset.day; if (!range) a = k; else if (!a || b) { a = k; b = null; } else if (k <= a) a = k; else b = k; draw(); });
+    d.querySelector("[data-ok]").onclick = () => { if (range ? !(a && b) : !a) return; d.close(); o.onDone(a, b); };
+  };
+  draw(); if (!d.open) d.showModal();
+}
+// (el calendario grande ya va con scroll en el móvil: hoteles-plus.js)
 
 // ---------- Arranque ----------
 neutral();

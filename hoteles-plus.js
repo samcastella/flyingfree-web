@@ -88,6 +88,7 @@ const TN = (n, one, many) => n === 1 ? T(one) : T(many, { n });
 .cal-g button.today span{box-shadow:inset 0 0 0 2px #D45BF0}
 .cal-nav{position:absolute;top:-4px;left:0;right:0;display:flex;justify-content:space-between;pointer-events:none}.cal-nav button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}.cal-nav button:disabled{opacity:.3;cursor:default}
 .cal-f{display:flex;align-items:center;gap:12px;border-top:1px solid #ece9fb;padding-top:14px}.cal-f .cta{margin-left:auto}
+@media(max-width:760px){#calDlg .cal-h,#calDlg .ffx-tabs{position:sticky;background:#fff;z-index:3}#calDlg .cal-h{top:-16px;padding-top:16px;margin-top:-16px}#calDlg .ffx-tabs{top:58px}#calDlg .cal-ms{gap:18px}}
 @media(max-width:640px){#calDlg{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}.cal{padding:16px;min-height:100%}.cal-g button{height:44px}.cal-g button span{width:40px;height:40px}.cal-f{position:sticky;bottom:0;background:#fff;padding-bottom:10px}}
 #flightBar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 20px;border-radius:22px;background:#0B1440;color:#fff}
 #flightBar .fi{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#FF7B6B,#D45BF0,#4FA8FF);font-size:20px}
@@ -115,6 +116,8 @@ function openCal(o) {
 }
 function draw() {
   const dlg = $("#calDlg"), c = cal, range = c.mode === "range";
+  // En el móvil: todos los meses seguidos, con scroll (sin flechas)
+  const mob = matchMedia("(max-width: 760px)").matches, keep = dlg.scrollTop;
   const n = range && c.a && c.b ? H.nightsBetween(c.a, c.b) : 0;
   const month = (y, m) => {
     const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -132,11 +135,12 @@ function draw() {
 <div class="cal-h"><div><b>${T(range ? "Elige las fechas" : "Elige el día")}</b>${range ? `<span class="muted" style="font-size:14px">${T("Toca el día de entrada y luego el de salida")}</span>` : ""}</div>
 <button type="button" class="x" id="calX" aria-label="${T("Cerrar")}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="cal-sum">${range ? `<span><small>${T("Entrada")}</small>${esc(longDay(c.a))}</span><span><small>${T("Salida")}</small>${esc(longDay(c.b))}</span>${n ? `<em>${n === 1 ? T("1 noche") : T("{n} noches", { n })}</em>` : ""}` : `<span><small>${esc(c.title || T("Fechas"))}</small>${esc(longDay(c.a))}</span>`}</div>
-<div class="cal-ms"><div class="cal-nav"><button type="button" id="calP" ${canPrev ? "" : "disabled"} aria-label="${T("Mes anterior")}">‹</button><button type="button" id="calN" aria-label="${T("Mes siguiente")}">›</button></div>${month(c.y, c.m)}${month(y2, m2)}</div>
+<div class="cal-ms">${mob ? Array.from({ length: 12 }, (_, k) => { const t = new Date(Date.UTC(+c.min.slice(0, 4), +c.min.slice(5, 7) - 1 + k, 1)); return month(t.getUTCFullYear(), t.getUTCMonth()); }).join("") : `<div class="cal-nav"><button type="button" id="calP" ${canPrev ? "" : "disabled"} aria-label="${T("Mes anterior")}">‹</button><button type="button" id="calN" aria-label="${T("Mes siguiente")}">›</button></div>${month(c.y, c.m)}${month(y2, m2)}`}</div>
 <div class="cal-f">${range ? `<button type="button" class="ghost" id="calClr">${T("Borrar")}</button>` : ""}<button type="button" class="cta" id="calOk" ${range ? (c.a && c.b ? "" : "disabled") : (c.a ? "" : "disabled")}>${T("Listo")} →</button></div></div>`;
   dlg.querySelector("#calX").onclick = () => dlg.close();
-  dlg.querySelector("#calP").onclick = () => { if (c.m === 0) { c.m = 11; c.y--; } else c.m--; draw(); };
-  dlg.querySelector("#calN").onclick = () => { if (c.m === 11) { c.m = 0; c.y++; } else c.m++; draw(); };
+  dlg.querySelector("#calP")?.addEventListener("click", () => { if (c.m === 0) { c.m = 11; c.y--; } else c.m--; draw(); });
+  dlg.querySelector("#calN")?.addEventListener("click", () => { if (c.m === 11) { c.m = 0; c.y++; } else c.m++; draw(); });
+  if (mob) { if (c._shown) dlg.scrollTop = keep; else { c._shown = true; requestAnimationFrame(() => dlg.querySelector(".cal-g button.a, .cal-g button.b")?.scrollIntoView({ block: "center" })); } }
   dlg.querySelector("#calClr")?.addEventListener("click", () => { c.a = c.b = null; draw(); });
   dlg.querySelector("#calOk").onclick = () => { dlg.close(); c.onDone(c.a, c.b); };
   dlg.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => {
